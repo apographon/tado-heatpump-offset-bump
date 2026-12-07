@@ -1,3 +1,5 @@
 period,days,outdoor_temp_mean_c,avg_starts_per_day,avg_electric_kwh_per_day,avg_heat_kwh_per_day,approx_day_cop,config
-2026-11-07..13,7,6.9,13.9,9.0,19.6,2.2,fixed offset +2/+4 (no bump)
-2026-11-15..21,7,7.7,8.6,5.5,11.0,2.0,Offset-Bump live
+2026-11-07..13,7,6.9,13.1,9.0,23.0,2.60,fixed offset +2/+4 (no bump)
+2026-11-15..21,7,7.7,8.4,5.5,14.7,2.71,Offset-Bump live (mild)
+2026-11-22..28,7,0.2,12.6,11.0,23.4,2.13,Offset-Bump; frost
+2026-11-29..12-05,7,-0.0,14.4,12.4,26.9,2.16,Offset-Bump; idle waits heating off; −3 K from 05.12 evening

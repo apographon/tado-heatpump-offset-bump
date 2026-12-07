@@ -12,7 +12,7 @@ This is **not** a Home Assistant custom integration package. It is a documented 
 | Gateway | [EMS-ESP](https://emsesp.org/) |
 | Room valves | Tado (cloud) |
 | Orchestration | Home Assistant |
-| Status | Field-tested Nov 2026; repo starts **private** for review |
+| Status | Field-tested Nov–Dec 2026; public repo |
 
 ---
 
@@ -104,15 +104,17 @@ Turning the kill switch **off** stops the bump automation path and restores `hei
 - Permanent `hppumpmode = kontinuierlich` (possible next experiment for idle short cycles).
 - Local Tado API (still cloud; lag remains).
 
-## Results (field data, Nov 2026)
+## Results (field data, 7 Nov – 6 Dec 2026)
 
-Outdoor temperature = day mean of boiler outdoor sensor. Starts = transitions of `binary_sensor.…_heatingactive` into `on`. Electricity = dedicated HP energy meter. Heat = boiler heating energy counter. Day COP ≈ heat / electricity (rough).
+Outdoor temperature = day mean of the boiler outdoor sensor. Starts = `off`→`on` on `binary_sensor.…_heatingactive`. Electricity = dedicated HP energy meter. Heat = boiler total thermal energy counter. Day COP ≈ heat / electricity (rough system AZ for that day).
+
+There is **no** combined “starts vs outdoor” chart in Home Assistant today — only live tiles/badges (`heatingactive`, outdoor, Arbeitszahl) on the heating dashboards. The series below is rebuilt from HA history for this README.
 
 ### Chart: starts vs outdoor temperature
 
 ![Starts vs outdoor temperature](assets/starts-vs-outdoor-temp.svg)
 
-Green dashed line ≈ Offset-Bump enabled (evening of 14 Nov). Shared y-axis shows both starts/day and °C.
+Green dashed line ≈ Offset-Bump enabled (evening of 14 Nov). Brown dashed line ≈ demand basis lowered to **−3 K** (evening of 5 Dec). Shared y-axis shows both starts/day and outdoor mean °C.
 
 ### Chart: weekly averages
 
@@ -120,14 +122,16 @@ Green dashed line ≈ Offset-Bump enabled (evening of 14 Nov). Shared y-axis sho
 
 | Period | Outdoor mean | Avg starts/day | Electric kWh/day | Heat kWh/day | Approx day COP | Config |
 |--------|-------------:|---------------:|-----------------:|-------------:|---------------:|--------|
-| 7–13 Nov | 6.9 °C | **13.9** | **9.0** | 19.6 | 2.2 | fixed offset +2/+4 |
-| 15–21 Nov | 7.7 °C | **8.6** | **5.5** | 11.0 | 2.0 | Offset-Bump live |
+| 7–13 Nov | 6.9 °C | **13.1** | **9.0** | 23.0 | 2.6 | fixed offset +2/+4 |
+| 15–21 Nov | 7.7 °C | **8.4** | **5.5** | 14.7 | 2.7 | Offset-Bump, mild |
+| 22–28 Nov | 0.2 °C | **12.6** | **11.0** | 23.4 | 2.1 | Offset-Bump, frost |
+| 29 Nov–5 Dec | 0.0 °C | **14.4** | **12.4** | 26.9 | 2.2 | Offset-Bump; idle waits for heating off; −3 K from 5 Dec evening |
 
-Peak day before bump: **22 starts** (13 Nov, outdoor mean 3.7 °C). After bump, typical days landed in the **6–12** start band (including a colder partial day on 22 Nov with 8 starts).
+Peak day before bump: **21 starts** (13 Nov, outdoor mean 3.7 °C). Mild bump week landed around **6–12** starts/day. Under frost the start count rose again even with the bump, because closed-valve night cycles return when outdoor is near 0 °C and idle offset is already at the EMS floor (−5 K). First full −3 K day (6 Dec): **16 starts**, outdoor −2.7 °C, day COP ≈ 2.2.
 
-**Caveat:** milder weather and lower heat demand explain part of the kWh drop. The start-count reduction and longer runs with open valves match the idle offset of −5 K. Occasional short runs (&lt;10 min) without a real sink still occur.
+**Caveat:** weather and heat demand dominate kWh. The mild-week start drop matches the idle offset of −5 K with open valves; it is not a permanent COP floor. Occasional short runs (&lt;10 min) without a real sink still occur.
 
-Raw tables: [`data/daily-starts-outdoor-temp-2026-11.csv`](data/daily-starts-outdoor-temp-2026-11.csv), [`data/weekly-energy-comparison.csv`](data/weekly-energy-comparison.csv).
+Raw tables: [`data/daily-starts-outdoor-temp.csv`](data/daily-starts-outdoor-temp.csv), [`data/weekly-energy-comparison.csv`](data/weekly-energy-comparison.csv).
 
 ### Early bump timeline (example morning)
 

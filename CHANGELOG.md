@@ -4,6 +4,7 @@
 
 - German page `docs/smarthome/ha/smarte-thermostate.md` for a later slot under the community HA guide. The upstream page is not modified.
 - Field log of this installation in `docs/smarthome/ha/feldlog.md`. Helper names on the page stay generic.
+- Refreshed starts / outdoor / energy charts and CSVs through **6 Dec 2026** (four weekly buckets).
 
 ## 2026-11-30 — idle restore waits for heating off
 
