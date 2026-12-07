@@ -37,7 +37,7 @@ Writes are **stepped ±5 K** because EMS silently drops large jumps and illegal 
 flowchart LR
   Tado["Tado valve %"] --> Need{"any valve ≥ 20%?"}
   Need -->|yes 2 min| Bump["offset ≥ 0 K\nup to Ist+2 / cap+3"]
-  Need -->|no 10 min| Idle["offset = −5 K"]
+  Need -->|no 20 min and heating off| Idle["offset = −5 K"]
   Bump --> EMS["hc1_offsettemp via EMS-ESP"]
   Idle --> EMS
   EMS --> Curve["weather curve → target flow"]
@@ -57,7 +57,7 @@ flowchart LR
 
 | Helper | Role | Example values |
 |--------|------|----------------|
-| `input_number.heizung_offset_mit_bedarf` | Offset when demand is present | **0 K** |
+| `input_number.heizung_offset_mit_bedarf` | Offset when demand is present | **0 K** in this example |
 | `input_number.heizung_offset_ohne_bedarf` | Idle offset | **−5 K** (EMS floor) |
 | `input_number.heizung_offset_default` | Restore when kill switch off | **0 K** |
 | `input_boolean.heizung_offset_bump_kill_switch` | Enable dynamic bump | on = dynamic |
@@ -80,7 +80,8 @@ Use your own Tado `*_heating` entity IDs. Threshold **20%** ignores micro-openin
 | Trigger | Debounce | Action |
 |---------|----------|--------|
 | Demand on | **2 min** | Stepped write toward bump target |
-| Demand off | **10 min** | Stepped write to idle (−5 K) |
+| Demand off | **20 min** and heating already off | Stepped write to idle (−5 K) |
+| Heating active → off | if demand already off 20 min | Same idle write (do not yank the curve while the compressor is still heating) |
 | HA start | immediate | Sync to current demand state |
 
 Bump formula (concept):
@@ -131,6 +132,10 @@ Raw tables: [`data/daily-starts-outdoor-temp-2026-11.csv`](data/daily-starts-out
 ### Early bump timeline (example morning)
 
 User raised bathroom setpoint ~07:30 → HA first saw valve 100% / demand on at **07:45** (Tado cloud) → after 5 min debounce (later shortened to 2 min) offset left −5 at **07:50** → heating active **07:52**. Lesson: do not stack a long HA debounce on top of cloud lag.
+
+## Experimental write-up
+
+A German subpage meant to sit later beside the community Home Assistant guide, without editing that guide: [Smarte Thermostate](docs/smarthome/ha/smarte-thermostate.md). Day-by-day numbers of this installation: [Feldlog](docs/smarthome/ha/feldlog.md). How a later upstream PR would look: [UPSTREAM-PR](docs/smarthome/ha/UPSTREAM-PR.md).
 
 ## References
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 — experimental subpage and field log
+
+- German page `docs/smarthome/ha/smarte-thermostate.md` for a later slot under the community HA guide. The upstream page is not modified.
+- Field log of this installation in `docs/smarthome/ha/feldlog.md`. Helper names on the page stay generic.
+
+## 2026-11-30 — idle restore waits for heating off
+
+- Do not drop `hc1_offsettemp` to idle (−5 K) while `heatingactive` is still on
+- Tado-off debounce 10 → **20 min** (typical Tado 10-min gaps were killing runs)
+
 ## 2026-11-22 — initial public-ready package
 
 - Documented Offset-Bump pattern (Tado demand → `hc1_offsettemp` via EMS-ESP / Home Assistant)

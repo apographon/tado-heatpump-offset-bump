@@ -3,7 +3,8 @@
 
 alias: "Heat pump offset bump on Tado demand"
 description: >-
-  Moves hc1_offsettemp in steps. Idle → ohne_bedarf (−5 K EMS floor).
+  Moves hc1_offsettemp in steps. Idle → ohne_bedarf (−5 K EMS floor)
+  only after 20 min without demand and heating already off.
   Demand → at least mit_bedarf (0 K), optionally up to Ist+2 with cap basis+3.
 mode: queued
 max: 3
@@ -19,8 +20,13 @@ triggers:
     entity_id: binary_sensor.tado_heat_demand
     to: "off"
     for:
-      minutes: 10
+      minutes: 20
     id: demand_off
+  - trigger: state
+    entity_id: binary_sensor.boiler_heatingactive
+    from: "on"
+    to: "off"
+    id: heating_off
   - trigger: homeassistant
     event: start
     id: ha_start
@@ -69,7 +75,9 @@ actions:
           - condition: or
             conditions:
               - condition: trigger
-                id: demand_off
+                id:
+                  - demand_off
+                  - heating_off
               - condition: and
                 conditions:
                   - condition: trigger
@@ -78,6 +86,14 @@ actions:
                     entity_id: binary_sensor.tado_heat_demand
                     state: "off"
         sequence:
+          - condition: state
+            entity_id: binary_sensor.tado_heat_demand
+            state: "off"
+            for:
+              minutes: 20
+          - condition: state
+            entity_id: binary_sensor.boiler_heatingactive
+            state: "off"
           - action: script.heatpump_offset_stepped_set
             data:
               ziel: "{{ states('input_number.offset_without_demand') | float(-5) }}"

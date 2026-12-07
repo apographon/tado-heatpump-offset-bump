@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" viewBox="0 0 720 280" role="img" aria-label="Drei Offset-Stufen">
+  <rect width="720" height="280" fill="#f7f4ee"/>
+  <text x="24" y="32" font-family="ui-sans-serif, sans-serif" font-size="16" fill="#1c1917">Offset nach Bedarf, Versuchswerte ab 7. Dez 2026</text>
+  <g font-family="ui-sans-serif, sans-serif" font-size="13" fill="#44403c">
+    <text x="70" y="248" text-anchor="middle">kein Ventil ≥ 20 %</text>
+    <text x="300" y="248" text-anchor="middle">Bedarf, Soll ≤ 21 °C</text>
+    <text x="540" y="248" text-anchor="middle">Bedarf, ein Soll &gt; 21 °C</text>
+  </g>
+  <g>
+    <line x1="40" y1="210" x2="680" y2="210" stroke="#a8a29e"/>
+    <text x="16" y="214" font-size="11" fill="#78716c">0</text>
+    <rect x="28" y="150" width="84" height="60" fill="#b45309"/>
+    <text x="70" y="142" text-anchor="middle" font-size="14" font-family="ui-sans-serif, sans-serif" fill="#1c1917">−5 K</text>
+    <rect x="258" y="126" width="84" height="84" fill="#0f766e"/>
+    <text x="300" y="118" text-anchor="middle" font-size="14" font-family="ui-sans-serif, sans-serif" fill="#1c1917">−3 K</text>
+    <text x="300" y="104" text-anchor="middle" font-size="12" font-family="ui-sans-serif, sans-serif" fill="#0f766e">Cap 0 K</text>
+    <rect x="498" y="102" width="84" height="108" fill="#1d4ed8"/>
+    <text x="540" y="94" text-anchor="middle" font-size="14" font-family="ui-sans-serif, sans-serif" fill="#1c1917">−1 K</text>
+    <text x="540" y="80" text-anchor="middle" font-size="12" font-family="ui-sans-serif, sans-serif" fill="#1d4ed8">Cap +2 K</text>
+  </g>
+</svg>
