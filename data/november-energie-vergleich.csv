@@ -1,0 +1,6 @@
+jahr,energie_kwh,energie_art,aussen_openmeteo_c,gas_gewichtet_nov_kwh,notiz
+2022,474.3,Gas,6.0,503.7,
+2023,472.9,Gas,5.6,503.7,
+2024,494.0,Gas,4.1,503.7,
+2025,535.7,Gas,3.5,503.7,
+2026,253.17,WP_Strom,3.4,503.7,HA boiler Nov-Mittel 4.5 C; Shelly Monatssumme

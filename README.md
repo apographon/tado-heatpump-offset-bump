@@ -4,7 +4,7 @@
 
 **Bridge real radiator demand (Tado valves) into a weather-compensated heat pump that has no room unit**, by shifting only the heating-curve offset (`hc1_offsettemp`) via Home Assistant + EMS-ESP.
 
-This is **not** a Home Assistant custom integration package. It is a documented control pattern: helpers, one automation, one stepped write script, and measured results.
+This is **not** a Home Assistant custom integration package. It is a documented control pattern: helpers, an offset-bump automation (with an optional high-setpoint tier), a stepped write script, an optional idle-sink timer, and measured results.
 
 | | |
 |---|---|
@@ -26,20 +26,28 @@ Hard “stop” levers such as setting HK1 mode to `aus` were tried and **reject
 
 ## Idea
 
-Use **`hc1_offsettemp`** as the only write lever:
+Use **`hc1_offsettemp`** as the only EMS write lever, with three bases in the live trial:
 
-- **No Tado demand** → lower offset (idle floor **−5 K**; EMS rejects values below that).
-- **Tado demand** → raise offset to at least a configured base (**0 K**), optionally a bit more so target flow sits ~**2 K** above actual flow, with a **cap** (base + 3 K).
+| Situation | Basis | Cap (basis + 3) |
+|-----------|------:|----------------:|
+| No Tado demand | **−5 K** (EMS floor) | −5 K |
+| Demand, all requesting setpoints ≤ 21 °C | **−3 K** | **0 K** |
+| Demand and at least one requesting setpoint **> 21 °C** | **−1 K** | **+2 K** |
 
-Writes are **stepped ±5 K** because EMS silently drops large jumps and illegal values.
+On top of the chosen basis, the bump may raise offset so target flow sits ~**2 K** above actual flow, but not above the cap. Writes are **stepped ±5 K** because EMS silently drops large jumps and illegal values.
+
+Optional companion: if the compressor runs with valves still closed, open one room briefly via `tado.set_climate_timer` so there is a real sink.
 
 ```mermaid
 flowchart LR
   Tado["Tado valve %"] --> Need{"any valve ≥ 20%?"}
-  Need -->|yes 2 min| Bump["offset ≥ basis\nup to Ist+2 / cap"]
   Need -->|no 20 min and heating off| Idle["offset = −5 K"]
-  Bump --> EMS["hc1_offsettemp via EMS-ESP"]
-  Idle --> EMS
+  Need -->|yes 2 min| Tier{"requesting setpoint > 21 °C?"}
+  Tier -->|no| Low["basis −3 K\nup to Ist+2 / cap 0"]
+  Tier -->|yes| High["basis −1 K\nup to Ist+2 / cap +2"]
+  Idle --> EMS["hc1_offsettemp via EMS-ESP"]
+  Low --> EMS
+  High --> EMS
   EMS --> Curve["weather curve → target flow"]
   Curve --> HP["compressor hysteresis ±4 / −2"]
   HP -->|heating 2 min, no demand| Sink["tado.set_climate_timer\n1 h Ist+0.5 on one room"]
@@ -50,22 +58,26 @@ flowchart LR
 
 - EMS-ESP exposing `number.…_hc1_offsettemp` (name may vary by board/firmware).
 - Home Assistant with the official **Tado** integration (cloud polling; expect ~5 minutes lag, sometimes worse).
-- Tado entities `sensor.*_heating` (valve opening %).
+- Tado entities `sensor.*_heating` (valve opening %) and climate entities for setpoints / timer overlay.
 - Willingness to accept weather-curve heating; this pattern does **not** turn the HP into a pure room thermostat.
 
 ## Configuration (reference)
 
 ### Helpers
 
-| Helper | Role | Example values |
-|--------|------|----------------|
-| `input_number.heizung_offset_mit_bedarf` | Offset when demand is present | **0 K** in this example |
-| `input_number.heizung_offset_ohne_bedarf` | Idle offset | **−5 K** (EMS floor) |
-| `input_number.heizung_offset_default` | Restore when kill switch off | **0 K** |
-| `input_boolean.heizung_offset_bump_kill_switch` | Enable dynamic bump | on = dynamic |
+| Helper | Role | Live trial values |
+|--------|------|------------------:|
+| `input_number.…_ohne_bedarf` / `offset_without_demand` | Idle offset | **−5 K** (EMS floor) |
+| `input_number.…_mit_bedarf` / `offset_with_demand` | Low demand basis | **−3 K** (since 5 Dec 2026) |
+| `input_number.…_mit_bedarf_hoch` / `offset_with_high_setpoint` | High demand basis | **−1 K** (since 7 Dec 2026) |
+| `input_number.…_offset_default` | Restore when kill switch off | **0 K** |
+| `input_boolean.…_kill_switch` / EMS enable | Enable dynamic control | on = dynamic |
 | Template `binary_sensor.tado_warmebedarf` | Demand flag | any `*_heating` **≥ 20** |
+| Template `binary_sensor.tado_bedarf_uber_21` | High-setpoint demand | valve ≥ 20% **and** climate setpoint **> 21 °C** |
 
-### Demand template (concept)
+The 21 °C threshold is the **thermostat setpoint**, not measured room temperature.
+
+### Demand templates (concept)
 
 ```jinja
 {{ [
@@ -75,29 +87,29 @@ flowchart LR
 ] | map('float', 0) | select('ge', 20) | list | count > 0 }}
 ```
 
-Use your own Tado `*_heating` entity IDs. Threshold **20%** ignores micro-openings; keep it below real comfort opens (e.g. 50–100%).
+High-setpoint flag: same valve threshold **and** `state_attr('climate.…', 'temperature') > 21`. See [`examples/`](examples/).
 
-### Automation behaviour
+### Automation behaviour (offset bump)
 
 | Trigger | Debounce | Action |
 |---------|----------|--------|
-| Demand on | **2 min** | Stepped write toward bump target |
-| Demand off | **20 min** and heating already off | Stepped write to idle (−5 K) |
-| Heating active → off | if demand already off 20 min | Same idle write (do not yank the curve while the compressor is still heating) |
+| Demand on | **2 min** | Stepped write toward bump target (low or high basis) |
+| High-setpoint on | **2 min** | Raise to high basis (also while heating) |
+| High-setpoint off | **2 min** | Back to low basis **only if heating already off** |
+| Demand off | **20 min** and heating already off | Stepped write to idle (−5 K); not during defrost |
+| Heating active → off | if demand already off 20 min | Same idle write |
 | HA start | immediate | Sync to current demand state |
 
 Bump formula (concept):
 
-1. Let `basis` = `heizung_offset_mit_bedarf`.
+1. Let `basis` = high or low helper depending on `tado_bedarf_uber_21`.
 2. Estimate target flow if offset were `basis`.
 3. If that is already ≥ actual flow + **2 K**, use `basis`.
 4. Else raise offset enough to reach that band, but not above **`basis + 3`**.
 
-See [`examples/`](examples/) for YAML sketches (adapt entity IDs; do not copy blindly).
-
 ### Kill switch
 
-Turning the kill switch **off** stops the bump automation path and restores `heizung_offset_default`. Useful when EMS-ESP or Tado misbehaves.
+Turning the kill switch **off** stops the bump automation path and restores the default offset. Useful when EMS-ESP or Tado misbehaves.
 
 ### Optional: idle sink (Tado timer)
 
@@ -135,16 +147,23 @@ Markers: Offset-Bump (14 Nov), idle restore waits for heating off (30 Nov), dema
 
 | Period | Outdoor mean | Avg starts/day | Electric kWh/day | Heat kWh/day | Approx day COP | Config |
 |--------|-------------:|---------------:|-----------------:|-------------:|---------------:|--------|
-| 7–13 Nov | 6.9 °C | **13.1** | **9.0** | 23.0 | 2.6 | fixed offset +2/+4 |
+| 7–13 Nov | 6.9 °C | **13.1** | **9.0** | 23.0 | 2.5 | fixed offset +2/+4 |
 | 15–21 Nov | 7.7 °C | **8.4** | **5.5** | 14.7 | 2.7 | Offset-Bump, mild |
 | 22–28 Nov | 0.2 °C | **12.6** | **11.0** | 23.4 | 2.1 | Offset-Bump, frost |
-| 29 Nov–5 Dec | 0.0 °C | **14.4** | **12.4** | 26.9 | 2.2 | Offset-Bump; idle waits for heating off; −3 K from 5 Dec evening |
+| 29 Nov–5 Dec | 0.0 °C | **14.4** | **12.4** | 26.9 | 2.2 | Idle waits for heating off; −3 K from 5 Dec evening |
+| 6–8 Dec | −2.2 °C | **11.0** | **11.6** | 25.8 | 2.2 | −3 K; high basis −1 K (7 Dec); idle sink (8 Dec partial) |
 
 Peak day before bump: **21 starts** (13 Nov, outdoor mean 3.7 °C). Mild bump week landed around **6–12** starts/day. Under frost the start count rose again even with the bump, because closed-valve night cycles return when outdoor is near 0 °C and idle offset is already at the EMS floor (−5 K). First full −3 K day (6 Dec): **16 starts**, outdoor −2.7 °C, day COP ≈ 2.2.
 
-**Caveat:** weather and heat demand dominate kWh. The mild-week start drop matches the idle offset of −5 K with open valves; it is not a permanent COP floor. Occasional short runs (&lt;10 min) without a real sink still occur.
+**Caveat:** weather and heat demand dominate kWh. The mild-week start drop matches the idle offset of −5 K with open valves; it is not a permanent COP floor. Occasional short runs (&lt;10 min) without a real sink still occur. 8 Dec is a partial day.
 
-Raw tables: [`data/daily-starts-outdoor-temp.csv`](data/daily-starts-outdoor-temp.csv), [`data/weekly-energy-comparison.csv`](data/weekly-energy-comparison.csv).
+### Chart: November energy — gas years vs WP 2026
+
+![November gas vs WP electricity](assets/november-energie-gas-vs-wp.svg)
+
+Weighted November gas baseline **2022–2025: 504 kWh** vs heat-pump electricity **November 2026: 253 kWh** (Shelly). Blue strokes are Open-Meteo outdoor means (gas years average **4.8 °C**, 2026 **3.4 °C**). End-energy comparison (gas vs electricity), not a thermal COP claim.
+
+Raw tables: [`data/daily-starts-outdoor-temp.csv`](data/daily-starts-outdoor-temp.csv), [`data/weekly-energy-comparison.csv`](data/weekly-energy-comparison.csv), [`data/november-energie-vergleich.csv`](data/november-energie-vergleich.csv).
 
 ### Early bump timeline (example morning)
 

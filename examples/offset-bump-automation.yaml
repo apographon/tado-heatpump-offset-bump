@@ -1,11 +1,17 @@
 # EXAMPLE ONLY — adapt entity IDs to your EMS-ESP / Tado names.
 # Do not paste into production without review.
+#
+# Live trial logic (Dec 2026):
+# - Idle −5 K only after 20 min without demand AND heating already off (not during defrost)
+# - Low demand basis −3 K; high basis −1 K when binary_sensor.tado_high_setpoint_demand is on
+# - Cap = basis + 3; optional raise toward Ist+2 within that cap
 
 alias: "Heat pump offset bump on Tado demand"
 description: >-
-  Moves hc1_offsettemp in steps. Idle → ohne_bedarf (−5 K EMS floor)
+  Moves hc1_offsettemp in steps. Idle → offset_without_demand (−5 K EMS floor)
   only after 20 min without demand and heating already off.
-  Demand → at least mit_bedarf (0 K), optionally up to Ist+2 with cap basis+3.
+  Demand → low (−3 K) or high (−1 K) basis, optionally up to Ist+2 with cap basis+3.
+  High-setpoint off returns to low basis only when the compressor is already off.
 mode: queued
 max: 3
 
@@ -22,6 +28,18 @@ triggers:
     for:
       minutes: 20
     id: demand_off
+  - trigger: state
+    entity_id: binary_sensor.tado_high_setpoint_demand
+    to: "on"
+    for:
+      minutes: 2
+    id: high_on
+  - trigger: state
+    entity_id: binary_sensor.tado_high_setpoint_demand
+    to: "off"
+    for:
+      minutes: 2
+    id: high_off
   - trigger: state
     entity_id: binary_sensor.boiler_heatingactive
     from: "on"
@@ -43,6 +61,8 @@ actions:
             conditions:
               - condition: trigger
                 id: demand_on
+              - condition: trigger
+                id: high_on
               - condition: and
                 conditions:
                   - condition: trigger
@@ -50,9 +70,40 @@ actions:
                   - condition: state
                     entity_id: binary_sensor.tado_heat_demand
                     state: "on"
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: heating_off
+                  - condition: state
+                    entity_id: binary_sensor.tado_heat_demand
+                    state: "on"
+                  - condition: state
+                    entity_id: binary_sensor.tado_high_setpoint_demand
+                    state: "off"
+                  - condition: state
+                    entity_id: binary_sensor.heatpump_defrosting
+                    state: "off"
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: high_off
+                  - condition: state
+                    entity_id: binary_sensor.boiler_heatingactive
+                    state: "off"
+                  - condition: state
+                    entity_id: binary_sensor.tado_heat_demand
+                    state: "on"
+                  - condition: state
+                    entity_id: binary_sensor.heatpump_defrosting
+                    state: "off"
         sequence:
           - variables:
-              basis: "{{ states('input_number.offset_with_demand') | float(0) }}"
+              basis: >-
+                {% if is_state('binary_sensor.tado_high_setpoint_demand', 'on') %}
+                  {{ states('input_number.offset_with_high_setpoint') | float(-1) }}
+                {% else %}
+                  {{ states('input_number.offset_with_demand') | float(-3) }}
+                {% endif %}
               offset_now: "{{ states('number.thermostat_hc1_offsettemp') | float(0) }}"
               ist: "{{ states('sensor.boiler_curflowtemp') | float(40) }}"
               soll: "{{ states('sensor.thermostat_hc1_targetflowtemp') | float(40) }}"
@@ -75,9 +126,14 @@ actions:
           - condition: or
             conditions:
               - condition: trigger
-                id:
-                  - demand_off
-                  - heating_off
+                id: demand_off
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: heating_off
+                  - condition: state
+                    entity_id: binary_sensor.tado_heat_demand
+                    state: "off"
               - condition: and
                 conditions:
                   - condition: trigger
@@ -93,6 +149,9 @@ actions:
               minutes: 20
           - condition: state
             entity_id: binary_sensor.boiler_heatingactive
+            state: "off"
+          - condition: state
+            entity_id: binary_sensor.heatpump_defrosting
             state: "off"
           - action: script.heatpump_offset_stepped_set
             data:

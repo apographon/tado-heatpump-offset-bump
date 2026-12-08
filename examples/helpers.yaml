@@ -1,5 +1,6 @@
 # EXAMPLE ONLY — helpers for kill-switch and offset setpoints.
 # Create via UI or paste under `input_boolean:` / `input_number:` packages.
+# Values match the Dec 2026 field trial (idle −5 / low −3 / high −1).
 
 input_boolean:
   heatpump_tado_ems_enable:
@@ -17,10 +18,26 @@ input_number:
     icon: mdi:thermometer-minus
     initial: -5
   offset_with_demand:
-    name: "Offset with Tado demand (basis)"
+    name: "Offset with Tado demand (low basis)"
     min: -5
     max: 10
     step: 1
     unit_of_measurement: "K"
     icon: mdi:thermometer-plus
+    initial: -3
+  offset_with_high_setpoint:
+    name: "Offset with high room setpoint (basis)"
+    min: -5
+    max: 10
+    step: 1
+    unit_of_measurement: "K"
+    icon: mdi:thermometer-chevron-up
+    initial: -1
+  offset_default:
+    name: "Offset when EMS control is off"
+    min: -5
+    max: 10
+    step: 1
+    unit_of_measurement: "K"
+    icon: mdi:thermometer
     initial: 0

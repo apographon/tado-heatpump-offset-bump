@@ -1,0 +1,24 @@
+# EXAMPLE ONLY — high-setpoint demand flag.
+# On when any watched room has valve ≥ 20% AND climate setpoint > 21 °C.
+# The threshold is the thermostat setpoint, not measured room temperature.
+# Adapt entity IDs to your Tado climates / heating sensors.
+
+template:
+  - binary_sensor:
+      - name: "Tado high setpoint demand"
+        unique_id: tado_high_setpoint_demand_example
+        device_class: heat
+        state: >-
+          {% set rooms = [
+            {'heating': 'sensor.living_room_heating', 'climate': 'climate.living_room'},
+            {'heating': 'sensor.bathroom_heating', 'climate': 'climate.bathroom'},
+          ] %}
+          {% set ns = namespace(hit=false) %}
+          {% for r in rooms %}
+            {% set valve = states(r.heating) | float(0) %}
+            {% set soll = state_attr(r.climate, 'temperature') | float(0) %}
+            {% if valve >= 20 and soll > 21 %}
+              {% set ns.hit = true %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.hit }}

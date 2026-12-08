@@ -1,11 +1,17 @@
 # Changelog
 
+## 2026-12-08 — docs aligned with live three-tier bump + idle sink
+
+- English README brought in line with the live trial: idle **−5 K**, low demand **−3 K**, high setpoint **−1 K** (Soll > 21 °C), plus optional idle-sink timer.
+- Examples updated: helpers, high-setpoint template, offset-bump automation with high tier; idle-sink example already present.
+- Field charts/CSVs refreshed through **8 Dec 2026**; weekly bucket **6–8 Dec**; November gas-vs-WP energy chart added.
+- German overview flowchart now includes the idle-sink path.
+
 ## 2026-12-08 — idle sink via Tado timer overlay
 
 - Optional companion automation: when `heatingactive` stays on for **2 min** with no Tado demand, open one room for **1 h** with `tado.set_climate_timer` at **Ist+0.5 K** (floor 20 °C). Schedule restores itself — no manual overlay clear.
 - Guards: DHW, defrost, open window, existing overlay, room Ist ≥ 22 °C, same EMS enable switch as the offset bump.
 - Example YAML: [`examples/tado-idle-sink-automation.yaml`](examples/tado-idle-sink-automation.yaml). Field notes in the German subpage and feldlog.
-- Starts / outdoor chart refreshed through **8 Dec** (partial day) with idle-sink marker.
 
 ## 2026-12-07 — experimental subpage and field log
 
@@ -30,6 +36,10 @@
 | When | Change |
 |------|--------|
 | ~7–13 Nov 2026 | Fixed weather-curve offset (+2…+4); high start counts |
-| 14 Nov evening | Offset-Bump enabled |
+| 14 Nov evening | Offset-Bump enabled (idle −5 / demand 0) |
 | 15–16 Nov | Debounce shortened (5→2 min), Ist+2 / cap basis+3, demand ≥20% |
-| 15–21 Nov | Avg ~8.4 starts/day vs ~13.1 the week before (refreshed 7 Dec) |
+| 15–21 Nov | Avg ~8.4 starts/day vs ~13.1 the week before |
+| 30 Nov | Idle restore only after 20 min without demand **and** heating off |
+| 5 Dec ~15:52 | Demand basis **0 → −3 K** (cap 0 K) |
+| 7 Dec ~08:07 | High-setpoint basis **−1 K** when requesting Soll > 21 °C |
+| 8 Dec ~09:55 | Idle-sink `tado.set_climate_timer` 1 h on living room |

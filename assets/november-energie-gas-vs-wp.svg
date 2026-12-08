@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480" role="img" aria-label="Zwei Balken Gas gewichtet und WP-Strom mit Temperaturstrich">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="360.0" y="28" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="600" fill="#111">November: Gas gewichtet vs. WP-Strom</text>
+<line x1="70" y1="408.0" x2="650" y2="408.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="60" y="412.0" text-anchor="end" font-size="11" fill="#666">0</text>
+<line x1="70" y1="349.3" x2="650" y2="349.3" stroke="#e5e5e5" stroke-width="1"/>
+<text x="60" y="353.3" text-anchor="end" font-size="11" fill="#666">100</text>
+<line x1="70" y1="290.7" x2="650" y2="290.7" stroke="#e5e5e5" stroke-width="1"/>
+<text x="60" y="294.7" text-anchor="end" font-size="11" fill="#666">200</text>
+<line x1="70" y1="232.0" x2="650" y2="232.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="60" y="236.0" text-anchor="end" font-size="11" fill="#666">300</text>
+<line x1="70" y1="173.3" x2="650" y2="173.3" stroke="#e5e5e5" stroke-width="1"/>
+<text x="60" y="177.3" text-anchor="end" font-size="11" fill="#666">400</text>
+<line x1="70" y1="114.7" x2="650" y2="114.7" stroke="#e5e5e5" stroke-width="1"/>
+<text x="60" y="118.7" text-anchor="end" font-size="11" fill="#666">500</text>
+<line x1="70" y1="56.0" x2="650" y2="56.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="60" y="60.0" text-anchor="end" font-size="11" fill="#666">600</text>
+<text x="660" y="412.0" text-anchor="start" font-size="11" fill="#2563eb">0</text>
+<text x="660" y="324.0" text-anchor="start" font-size="11" fill="#2563eb">2</text>
+<text x="660" y="236.0" text-anchor="start" font-size="11" fill="#2563eb">4</text>
+<text x="660" y="148.0" text-anchor="start" font-size="11" fill="#2563eb">6</text>
+<text x="660" y="60.0" text-anchor="start" font-size="11" fill="#2563eb">8</text>
+<rect x="155.0" y="112.5" width="120.0" height="295.5" fill="#64748b" rx="3"/>
+<text x="215.0" y="102.5" text-anchor="middle" font-size="14" font-weight="500" fill="#111">504 kWh</text>
+<line x1="147.0" y1="196.8" x2="283.0" y2="196.8" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+<text x="289.0" y="200.8" text-anchor="start" font-size="12" font-weight="500" fill="#2563eb">4.8 °C</text>
+<text x="215.0" y="430.0" text-anchor="middle" font-size="13" fill="#222">Gas 2022–2025</text>
+<text x="215.0" y="446.0" text-anchor="middle" font-size="11" fill="#888">gewichtet</text>
+<rect x="445.0" y="259.5" width="120.0" height="148.5" fill="#d97706" rx="3"/>
+<text x="505.0" y="249.5" text-anchor="middle" font-size="14" font-weight="500" fill="#111">253 kWh</text>
+<line x1="437.0" y1="258.4" x2="573.0" y2="258.4" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+<text x="579.0" y="262.4" text-anchor="start" font-size="12" font-weight="500" fill="#2563eb">3.4 °C</text>
+<text x="505.0" y="430.0" text-anchor="middle" font-size="13" fill="#222">Strom 2026</text>
+<text x="505.0" y="446.0" text-anchor="middle" font-size="11" fill="#888">Wärmepumpe</text>
+<text x="16" y="232.0" transform="rotate(-90 16,232.0)" text-anchor="middle" font-size="11" fill="#666" font-family="system-ui,sans-serif">Energie (kWh)</text>
+<text x="704" y="232.0" transform="rotate(90 704,232.0)" text-anchor="middle" font-size="11" fill="#2563eb" font-family="system-ui,sans-serif">Außenmittel (°C)</text>
+<rect x="70" y="50" width="12" height="12" fill="#64748b"/><text x="88" y="61" font-size="12" fill="#333" font-family="system-ui,sans-serif">Gas</text>
+<rect x="130" y="50" width="12" height="12" fill="#d97706"/><text x="148" y="61" font-size="12" fill="#333" font-family="system-ui,sans-serif">WP-Strom</text>
+<line x1="240" y1="56" x2="268" y2="56" stroke="#2563eb" stroke-width="3"/><text x="276" y="61" font-size="12" fill="#333" font-family="system-ui,sans-serif">Außenmittel im Balken</text>
+<text x="360.0" y="464" text-anchor="middle" font-size="11" fill="#666" font-family="system-ui,sans-serif">Gas: Mittel Nov 2022–2025 (Open-Meteo) · Strom: Nov 2026 · Skala rechts = °C</text>
+</svg>

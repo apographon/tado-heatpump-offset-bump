@@ -29,6 +29,8 @@ flowchart LR
   high --> ems
   ems --> curve["Heizkurve plus Offset = Soll-Vorlauf"]
   curve --> hyst["Stopp bei Soll + 4 K\nStart bei Soll − 2 K"]
+  hyst -->|Heizen 2 min ohne Bedarf| sink["tado.set_climate_timer\n1 h Ist+0,5 auf einem Raum"]
+  sink -->|Ventil öffnet| demand
 ```
 
 Geschrieben wird **nur** die Temperaturanhebung der Heizkurve (`hc1_offsettemp` über EMS-ESP). Nicht der Betriebsmodus des Heizkreises, nicht der direkte Soll-Vorlauf.
