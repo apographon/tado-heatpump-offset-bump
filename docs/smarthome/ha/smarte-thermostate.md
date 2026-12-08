@@ -140,11 +140,18 @@ Die System-Arbeitszahl dieser Anlage (Stromzähler der Wärmepumpe geteilt durch
 
 Ältere Wochenwerte und die zugehörigen Grafiken stehen im [README](../../../README.md) und unter `assets/`.
 
+## Idle-Abnehmer per Tado-Timer (seit 08.12.2026)
+
+Bei Frost liegt der Idle-Offset schon am EMS-Floor (−5 K). Der Verdichter kann trotzdem in geschlossene Ventile neu starten. Zusätzliche Automation: bleibt `heatingactive` **2 min** an und kein Tado-Bedarf (kein WW/Abtauen/Fenster/bestehendes Overlay, EMS-Schalter an, Raum-Ist &lt; 22 °C), dann `tado.set_climate_timer` **1 h** auf einem Wohnraum-Climate mit Soll **Ist+0,5 K** (mind. 20 °C).
+
+Das ist ein **TIMER**-Overlay: Tado kehrt danach selbst zum Zeitplan zurück. Sobald das Ventil ≥ 20 % öffnet, geht der Bedarf an und der Offset-Bump hebt die Kurve — gewollt. Verifiziert am 08.12. mit einem 3‑min-Timer-Test (`termination: TIMER`). Beispiel: [`tado-idle-sink-automation.yaml`](../../../examples/tado-idle-sink-automation.yaml).
+
 ## Was dieser Versuch nicht ist
 
 - Kein Ersatz für einen hydraulischen Abgleich oder einen immer offenen Heizkörper.
 - Keine Regelung der Einzelräume. Die Ventile bleiben die Raumregelung.
 - Kein Ausschalten der Wärmepumpe. Der Idle-Offset senkt den Soll-Vorlauf und verhindert die Neustarts nicht, solange die Heizgrenze unterschritten ist.
+- Kein dauerhaftes Tado-Overlay (`climate.set_temperature`) — nur zeitbegrenzte Timer.
 - Kein Schreiben von `selflowtemp` oder `heatingactivated`. Die Bedieneinheit überschreibt beides.
 
 Beispiele zum Nachbauen, mit Platzhaltern statt der Entitäten dieser Anlage: [`examples/`](../../../examples/).

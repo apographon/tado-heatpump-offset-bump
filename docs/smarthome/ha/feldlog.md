@@ -108,3 +108,7 @@ Zusätzlicher Helfer für die hohe Basis, **−1 K**, Cap damit **+2 K**. Binär
 Anheben nach 2 Minuten, auch während eines Laufs. Zurück auf die niedrige Basis erst, wenn der hohe Soll aus ist und der Verdichter aus ist. Idle −5 K unverändert, weiter nur ohne Bedarf, nach 20 Minuten und bei ausgeschaltetem Verdichter.
 
 Zum Zeitpunkt des Einbaus war der Sensor an: Wohnraum-Soll 21,5 °C und ein weiterer Raum-Soll 22 °C, Ventile offen, Offset am Gerät noch 0 K, Soll-Vorlauf 45 °C, Ist-Vorlauf 39 °C, außen −2,7 °C.
+
+## 2026-12-08 ~09:55 — Idle-Abnehmer Wohnzimmer
+
+Neue Automation: bei Heizen ohne Tado-Bedarf öffnet `tado.set_climate_timer` für 1 h das Wohnzimmer (Soll Ist+0,5 K, mind. 20 °C). Guards wie in [smarte-thermostate.md](smarte-thermostate.md). Kurztest mit 3 min Timer zuvor: Overlay mit `termination: TIMER`, danach Rückkehr zum Zeitplan in der Tado-App (HA-Overlay-Sensor kann wegen Cloud-Lag noch kurz `on` zeigen).

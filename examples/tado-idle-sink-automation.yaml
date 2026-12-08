@@ -1,0 +1,58 @@
+# EXAMPLE ONLY — adapt entity IDs to your Tado / EMS-ESP names.
+# Do not paste into production without review.
+#
+# Companion to the offset-bump: when the heat pump starts heating with
+# all valves closed, briefly open one representative radiator so the
+# compressor has a real sink. Uses tado.set_climate_timer (TIMER overlay)
+# so Tado returns to the smart schedule by itself — no manual restore.
+
+alias: "Heat pump Tado idle sink (living room)"
+description: >-
+  If heatingactive stays on for 2 min with no Tado demand: 1 h timer
+  overlay on climate.living_room at current + 0.5 K (floor 20 °C).
+  Skips DHW, defrost, open window, existing overlay, and rooms already
+  warm (≥ 22 °C). Shares the EMS enable kill switch with the offset bump.
+mode: single
+
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.boiler_heatingactive
+    to: "on"
+    for:
+      minutes: 2
+    id: heating_on
+
+conditions:
+  - condition: state
+    entity_id: binary_sensor.tado_heat_demand
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.boiler_tapwateractive
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.heatpump_defrosting
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.living_room_open_window
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.living_room_overlay
+    state: "off"
+  - condition: state
+    entity_id: input_boolean.heatpump_tado_ems_enable
+    state: "on"
+  - condition: numeric_state
+    entity_id: climate.living_room
+    attribute: current_temperature
+    below: 22
+
+actions:
+  - variables:
+      ist: "{{ state_attr('climate.living_room', 'current_temperature') | float(20) }}"
+      ziel: "{{ [ist + 0.5, 20] | max | round(1) }}"
+  - action: tado.set_climate_timer
+    target:
+      entity_id: climate.living_room
+    data:
+      temperature: "{{ ziel }}"
+      time_period: "01:00:00"

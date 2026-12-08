@@ -29,3 +29,5 @@ date,heating_starts,outdoor_temp_mean_c,electric_kwh,heat_kwh,approx_day_cop,not
 2026-12-04,15,-1.2,14.64,31.10,2.12,
 2026-12-05,16,-2.2,12.37,25.87,2.09,mit_bedarf 0→−3 K ~15:52; cap then 0 K
 2026-12-06,16,-2.7,13.99,31.09,2.22,first full day with −3 K basis; night short cycles
+2026-12-07,12,-1.9,,,,
+2026-12-08,5,-2.0,,,,Tado-Abnehmer Idle live ~09:55; Teiltag

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 — idle sink via Tado timer overlay
+
+- Optional companion automation: when `heatingactive` stays on for **2 min** with no Tado demand, open one room for **1 h** with `tado.set_climate_timer` at **Ist+0.5 K** (floor 20 °C). Schedule restores itself — no manual overlay clear.
+- Guards: DHW, defrost, open window, existing overlay, room Ist ≥ 22 °C, same EMS enable switch as the offset bump.
+- Example YAML: [`examples/tado-idle-sink-automation.yaml`](examples/tado-idle-sink-automation.yaml). Field notes in the German subpage and feldlog.
+- Starts / outdoor chart refreshed through **8 Dec** (partial day) with idle-sink marker.
+
 ## 2026-12-07 — experimental subpage and field log
 
 - German page `docs/smarthome/ha/smarte-thermostate.md` for a later slot under the community HA guide. The upstream page is not modified.

@@ -36,12 +36,14 @@ Writes are **stepped ±5 K** because EMS silently drops large jumps and illegal 
 ```mermaid
 flowchart LR
   Tado["Tado valve %"] --> Need{"any valve ≥ 20%?"}
-  Need -->|yes 2 min| Bump["offset ≥ 0 K\nup to Ist+2 / cap+3"]
+  Need -->|yes 2 min| Bump["offset ≥ basis\nup to Ist+2 / cap"]
   Need -->|no 20 min and heating off| Idle["offset = −5 K"]
   Bump --> EMS["hc1_offsettemp via EMS-ESP"]
   Idle --> EMS
   EMS --> Curve["weather curve → target flow"]
   Curve --> HP["compressor hysteresis ±4 / −2"]
+  HP -->|heating 2 min, no demand| Sink["tado.set_climate_timer\n1 h Ist+0.5 on one room"]
+  Sink -->|valve opens| Need
 ```
 
 ## What you need
@@ -97,14 +99,25 @@ See [`examples/`](examples/) for YAML sketches (adapt entity IDs; do not copy bl
 
 Turning the kill switch **off** stops the bump automation path and restores `heizung_offset_default`. Useful when EMS-ESP or Tado misbehaves.
 
+### Optional: idle sink (Tado timer)
+
+Under frost, the idle offset is already at the EMS floor (−5 K). The compressor can still restart into closed valves. Companion automation (live since **8 Dec 2026**):
+
+| Trigger | Guards | Action |
+|---------|--------|--------|
+| `heatingactive` on **2 min** | no Tado demand, no DHW/defrost/window/existing overlay, EMS enable on, room Ist **&lt; 22 °C** | `tado.set_climate_timer` **1 h** on one living-room climate, setpoint **Ist+0.5 K** (min 20 °C) |
+
+Uses a **TIMER** overlay so Tado returns to the smart schedule itself. When the valve opens (≥ 20 %), demand goes on and the offset bump raises the curve — intended. See [`examples/tado-idle-sink-automation.yaml`](examples/tado-idle-sink-automation.yaml).
+
 ## What we deliberately did **not** do
 
 - Fake CR10 / room-unit simulation.
 - Driving `selflowtemp` / `heatingactivated` directly (UI often overwrites).
 - Permanent `hppumpmode = kontinuierlich` (possible next experiment for idle short cycles).
+- Permanent Tado overlays (`climate.set_temperature`) — only timed overlays that self-restore.
 - Local Tado API (still cloud; lag remains).
 
-## Results (field data, 7 Nov – 6 Dec 2026)
+## Results (field data, 7 Nov – 8 Dec 2026)
 
 Outdoor temperature = day mean of the boiler outdoor sensor. Starts = `off`→`on` on `binary_sensor.…_heatingactive`. Electricity = dedicated HP energy meter. Heat = boiler total thermal energy counter. Day COP ≈ heat / electricity (rough system AZ for that day).
 
@@ -114,7 +127,7 @@ There is **no** combined “starts vs outdoor” chart in Home Assistant today �
 
 ![Starts vs outdoor temperature](assets/starts-vs-outdoor-temp.svg)
 
-Green dashed line ≈ Offset-Bump enabled (evening of 14 Nov). Brown dashed line ≈ demand basis lowered to **−3 K** (evening of 5 Dec). Shared y-axis shows both starts/day and outdoor mean °C.
+Markers: Offset-Bump (14 Nov), idle restore waits for heating off (30 Nov), demand basis **−3 K** (5 Dec), idle sink timer (8 Dec, partial day). Shared y-axis shows both starts/day and outdoor mean °C.
 
 ### Chart: weekly averages
 
