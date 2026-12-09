@@ -112,3 +112,7 @@ Zum Zeitpunkt des Einbaus war der Sensor an: Wohnraum-Soll 21,5 °C und ein weit
 ## 2026-12-08 ~09:55 — Idle-Abnehmer Wohnzimmer
 
 Neue Automation: bei Heizen ohne Tado-Bedarf öffnet `tado.set_climate_timer` für 1 h das Wohnzimmer (Soll Ist+0,5 K, mind. 20 °C). Guards wie in [smarte-thermostate.md](smarte-thermostate.md). Kurztest mit 3 min Timer zuvor: Overlay mit `termination: TIMER`, danach Rückkehr zum Zeitplan in der Tado-App (HA-Overlay-Sensor kann wegen Cloud-Lag noch kurz `on` zeigen).
+
+## 2026-12-09 ~07:08 — Wohnzimmer +1 K bei Fremdbedarf
+
+Template `tado_fremdbedarf_ohne_wohnzimmer` (Nicht-WZ-heating > 0 %). Boost-Automation: nach 2 min Snapshot + `set_climate_timer` Soll+1 K / 1 h. Restore-Automation bei Overlay-Ende: nur wenn vorher Overlay und Zeitplan ≠ Snapshot — dann `MANUAL` bzw. `NEXT_TIME_BLOCK`. Details in [smarte-thermostate.md](smarte-thermostate.md).

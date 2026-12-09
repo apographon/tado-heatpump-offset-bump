@@ -1,0 +1,80 @@
+# EXAMPLE ONLY — adapt entity IDs to your Tado / EMS names.
+# Do not paste into production without review.
+#
+# When any non-living room has valve opening > 0% for 2 min, raise the
+# living-room setpoint by +1 K for 1 h via tado.set_climate_timer.
+# Snapshots prior setpoint / overlay so the restore companion can check
+# for schedule overlap after the timer ends.
+#
+# Requires: tado-foreign-demand-template.yaml + tado-foreign-demand-boost-helpers.yaml
+# Companion: tado-foreign-demand-boost-restore.yaml
+
+alias: "Heat pump living room +1 K on foreign demand"
+description: >-
+  Foreign demand (excl. living room) on for 2 min: snapshot living
+  setpoint/overlay, then TIMER overlay at Soll+1 K for 1 h.
+  Restore runs in the companion automation when the overlay ends.
+mode: single
+
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.tado_foreign_demand
+    to: "on"
+    for:
+      minutes: 2
+    id: foreign_demand_on
+
+conditions:
+  - condition: state
+    entity_id: input_boolean.heatpump_tado_ems_enable
+    state: "on"
+  - condition: state
+    entity_id: binary_sensor.living_room_open_window
+    state: "off"
+  - condition: state
+    entity_id: input_boolean.living_foreign_boost_active
+    state: "off"
+
+actions:
+  - variables:
+      s0: "{{ state_attr('climate.living_room', 'temperature') | float(20) }}"
+      s_max: "{{ state_attr('climate.living_room', 'max_temp') | float(25) }}"
+      s_boost: "{{ [s0 + 1, s_max] | min | round(1) }}"
+      t0: "{{ state_attr('binary_sensor.living_room_overlay', 'termination') | default('', true) }}"
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.living_boost_setpoint_before
+    data:
+      value: "{{ s0 }}"
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: binary_sensor.living_room_overlay
+            state: "on"
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.living_boost_had_overlay
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.living_boost_termination
+            data:
+              value: "{{ t0 }}"
+    default:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.living_boost_had_overlay
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.living_boost_termination
+        data:
+          value: ""
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.living_foreign_boost_active
+  - action: tado.set_climate_timer
+    target:
+      entity_id: climate.living_room
+    data:
+      temperature: "{{ s_boost }}"
+      time_period: "01:00:00"

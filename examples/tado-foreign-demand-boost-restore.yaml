@@ -1,0 +1,71 @@
+# EXAMPLE ONLY — adapt entity IDs to your Tado names.
+# Do not paste into production without review.
+#
+# After the foreign-demand boost TIMER ends, Tado returns to schedule.
+# If a prior overlay existed and the schedule setpoint differs from the
+# snapshot (overlap proxy — HA has no overlay end time), restore S0:
+#   MANUAL → requested_overlay MANUAL
+#   else   → requested_overlay NEXT_TIME_BLOCK
+#
+# Restore predicate: O0 ∧ |S1 − S0| > 0.05
+# Ideal would be O0 ∧ (t1 < t_end); t_end is not exposed by the Tado
+# integration (only termination type on the overlay binary_sensor).
+
+alias: "Heat pump living foreign-boost restore"
+description: >-
+  On living overlay off while foreign-boost flag is set: after 2 min
+  cloud lag, restore prior setpoint if overlap (had overlay and
+  schedule ≠ snapshot). Clear the boost flag first.
+mode: single
+
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.living_room_overlay
+    to: "off"
+    for:
+      seconds: 30
+    id: overlay_off
+
+conditions:
+  - condition: state
+    entity_id: input_boolean.living_foreign_boost_active
+    state: "on"
+
+actions:
+  - delay:
+      minutes: 2
+  - variables:
+      s0: "{{ states('input_number.living_boost_setpoint_before') | float(20) }}"
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.living_foreign_boost_active
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: input_boolean.living_boost_had_overlay
+            state: "on"
+          - condition: state
+            entity_id: binary_sensor.living_boost_setpoint_mismatch
+            state: "on"
+        sequence:
+          - choose:
+              - conditions:
+                  - condition: state
+                    entity_id: input_text.living_boost_termination
+                    state: "MANUAL"
+                sequence:
+                  - action: tado.set_climate_timer
+                    target:
+                      entity_id: climate.living_room
+                    data:
+                      temperature: "{{ s0 }}"
+                      requested_overlay: MANUAL
+            default:
+              - action: tado.set_climate_timer
+                target:
+                  entity_id: climate.living_room
+                data:
+                  temperature: "{{ s0 }}"
+                  requested_overlay: NEXT_TIME_BLOCK
+    default:
+      - stop: "No restore — keep schedule"

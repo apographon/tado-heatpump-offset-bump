@@ -31,6 +31,8 @@ flowchart LR
   curve --> hyst["Stopp bei Soll + 4 K\nStart bei Soll − 2 K"]
   hyst -->|Heizen 2 min ohne Bedarf| sink["tado.set_climate_timer\n1 h Ist+0,5 auf einem Raum"]
   sink -->|Ventil öffnet| demand
+  valves -->|anderer Raum > 0% 2 min| boost["Wohnraum Soll+1 K 1 h"]
+  boost -->|Timerende + Überschneidung| restore["alter Soll MANUAL / NEXT_TIME_BLOCK"]
 ```
 
 Geschrieben wird **nur** die Temperaturanhebung der Heizkurve (`hc1_offsettemp` über EMS-ESP). Nicht der Betriebsmodus des Heizkreises, nicht der direkte Soll-Vorlauf.
@@ -147,6 +149,12 @@ Die System-Arbeitszahl dieser Anlage (Stromzähler der Wärmepumpe geteilt durch
 Bei Frost liegt der Idle-Offset schon am EMS-Floor (−5 K). Der Verdichter kann trotzdem in geschlossene Ventile neu starten. Zusätzliche Automation: bleibt `heatingactive` **2 min** an und kein Tado-Bedarf (kein WW/Abtauen/Fenster/bestehendes Overlay, EMS-Schalter an, Raum-Ist &lt; 22 °C), dann `tado.set_climate_timer` **1 h** auf einem Wohnraum-Climate mit Soll **Ist+0,5 K** (mind. 20 °C).
 
 Das ist ein **TIMER**-Overlay: Tado kehrt danach selbst zum Zeitplan zurück. Sobald das Ventil ≥ 20 % öffnet, geht der Bedarf an und der Offset-Bump hebt die Kurve — gewollt. Verifiziert am 08.12. mit einem 3‑min-Timer-Test (`termination: TIMER`). Beispiel: [`tado-idle-sink-automation.yaml`](../../../examples/tado-idle-sink-automation.yaml).
+
+## Wohnraum +1 K bei Fremdbedarf (seit 09.12.2026)
+
+Kurze Läufe kommen oft von einem **kleinen** Raum allein. Companion: hält ein Nicht-Wohnraum-Ventil **> 0 %** für **2 min** (EMS-Schalter an, Fenster zu, Boost nicht schon aktiv), dann Snapshot von Soll/Overlay und `tado.set_climate_timer` **1 h** mit **Soll+1 K**. Ein bestehendes Overlay wird bewusst ersetzt.
+
+Nach Timer-Ende fällt Tado auf den Zeitplan. Restore nur bei Überschneidung: vorher Overlay an **und** Zeitplan-Soll ≠ Snapshot (\(O_0 \land |S_1-S_0|>0{,}05\)) → alten Soll als `MANUAL` bzw. `NEXT_TIME_BLOCK`. Die exakte Endzeit eines alten Timers (z. B. bis 23:00) liefert HA nicht. Beispiele: [`tado-foreign-demand-boost-automation.yaml`](../../../examples/tado-foreign-demand-boost-automation.yaml), [`…-restore.yaml`](../../../examples/tado-foreign-demand-boost-restore.yaml).
 
 ## Was dieser Versuch nicht ist
 

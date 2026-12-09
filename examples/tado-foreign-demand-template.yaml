@@ -1,0 +1,19 @@
+# EXAMPLE ONLY — adapt entity IDs to your Tado rooms.
+# Do not paste into production without review.
+#
+# Template Helper → Binary sensor.
+# True when any room EXCEPT the designated sink room has valve opening > 0%.
+# Complements tado-demand-template.yaml (≥ 20%, all rooms) for the
+# living-room +1 K foreign-demand boost.
+
+# UI: Settings → Devices & Services → Helpers → Create Helper → Template → Binary sensor
+# Name example: "Tado foreign demand (excl. living room)"
+
+state: >-
+  {{ [
+    states('sensor.bathroom_heating'),
+    states('sensor.bedroom_heating'),
+    states('sensor.kitchen_heating'),
+    states('sensor.office_heating')
+  ] | map('float', 0) | select('gt', 0) | list | count > 0 }}
+device_class: heat

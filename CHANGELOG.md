@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 — living-room +1 K on foreign demand
+
+- Optional companion: when any **non-living** room has valve opening **> 0%** for **2 min**, raise the living-room setpoint by **+1 K** for **1 h** via `tado.set_climate_timer` (even if an overlay already exists).
+- Snapshot helpers store prior Soll / overlay / termination. On overlay end: restore prior Soll only if overlap proxy \(O_0 \land |S_1-S_0|>0.05\) — `MANUAL` or `NEXT_TIME_BLOCK`. HA does not expose overlay end time (`projectedExpiry`).
+- Examples: foreign-demand template, boost helpers, boost + restore automations. README + German subpage + feldlog updated.
+
 ## 2026-12-08 — docs aligned with live three-tier bump + idle sink
 
 - English README brought in line with the live trial: idle **−5 K**, low demand **−3 K**, high setpoint **−1 K** (Soll > 21 °C), plus optional idle-sink timer.
@@ -43,3 +49,4 @@
 | 5 Dec ~15:52 | Demand basis **0 → −3 K** (cap 0 K) |
 | 7 Dec ~08:07 | High-setpoint basis **−1 K** when requesting Soll > 21 °C |
 | 8 Dec ~09:55 | Idle-sink `tado.set_climate_timer` 1 h on living room |
+| 9 Dec ~07:08 | Foreign-demand living +1 K / 1 h + overlap restore |

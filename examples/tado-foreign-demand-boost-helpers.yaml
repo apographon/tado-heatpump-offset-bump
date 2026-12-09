@@ -1,0 +1,37 @@
+# EXAMPLE ONLY — snapshot helpers for the foreign-demand living-room boost.
+# Create via UI or paste under the matching domains.
+# Pair with tado-foreign-demand-boost-automation.yaml (+ restore).
+
+input_number:
+  living_boost_setpoint_before:
+    name: "Living boost setpoint before"
+    min: 5
+    max: 25
+    step: 0.1
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+    initial: 20
+    mode: box
+
+input_boolean:
+  living_boost_had_overlay:
+    name: "Living boost had overlay"
+    icon: mdi:layers-triple
+  living_foreign_boost_active:
+    name: "Living foreign boost active"
+    icon: mdi:radiator
+
+input_text:
+  living_boost_termination:
+    name: "Living boost termination"
+    max: 64
+    initial: ""
+    mode: text
+    icon: mdi:timer-outline
+
+# Template Helper → Binary sensor "Living boost setpoint mismatch"
+# on when |current living setpoint − snapshot| > 0.05 K
+# state: >-
+#   {{ ((state_attr('climate.living_room', 'temperature') | float(0))
+#       - (states('input_number.living_boost_setpoint_before') | float(0)))
+#      | abs > 0.05 }}
