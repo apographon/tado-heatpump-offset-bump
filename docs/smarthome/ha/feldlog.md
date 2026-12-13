@@ -116,3 +116,15 @@ Neue Automation: bei Heizen ohne Tado-Bedarf öffnet `tado.set_climate_timer` f�
 ## 2026-12-09 ~07:08 — Wohnzimmer +1 K bei Fremdbedarf
 
 Template `tado_fremdbedarf_ohne_wohnzimmer` (Nicht-WZ-heating > 0 %). Boost-Automation: nach 2 min Snapshot + `set_climate_timer` Soll+1 K / 1 h. Restore-Automation bei Overlay-Ende: nur wenn vorher Overlay und Zeitplan ≠ Snapshot — dann `MANUAL` bzw. `NEXT_TIME_BLOCK`. Details in [smarte-thermostate.md](smarte-thermostate.md).
+
+## 2026-12-12 — Wohnzimmer-Puffer (Idle / Kleinraum / WZ zu)
+
+Idle-Abnehmer und Fremd-Boost zusammengeführt: bei Heizen ohne ausreichenden Abnehmer öffnet der Puffer das Wohnzimmer per `tado.set_climate_timer` (**75 min**) auf **Zeitplan-Soll + Delta** (1,0 → 1,5 K). Offset-Floor = `offset_with_demand`. Restore wie zuvor, Flag `living_buffer_active`.
+
+Erste Fassung nutzte `max(Soll,Ist)+delta` und ratchete bis `max_temp` (25 °C) — unerwünscht. Korrigiert auf **Snapshot S0 + delta**, Comfort-**Cap 22 °C**.
+
+## 2026-12-13 — Offset-Nachzug + Basis 0 K
+
+Begleit-Automation: Puffer aktiv und Ist-VL ≥ Soll-VL + 2 K für **45 s** → Offset anheben, Soll ≈ Ist − 1 K, Cap Basis + 5. Debounce vorher 2 min war zu lang für ~20‑Minuten-Läufe.
+
+Nachmittag: niedrige Bedarf-Basis **−3 → 0 K** (Cap +3 K). Idle −5 K und hohe Basis −1 K unverändert. Cap22 + 45 s live. Kurzläufe am Vormittag noch oft ~20 min — Nachzug greift nur, wenn VL-nahe lange genug hält.

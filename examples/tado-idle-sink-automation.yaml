@@ -1,4 +1,5 @@
-# EXAMPLE ONLY — adapt entity IDs to your Tado / EMS-ESP names.
+# EXAMPLE ONLY — superseded by living-buffer-*.yaml (kept for history).
+# Adapt entity IDs to your Tado / EMS-ESP names.
 # Do not paste into production without review.
 #
 # Companion to the offset-bump: when the heat pump starts heating with

@@ -1,0 +1,48 @@
+# EXAMPLE ONLY — raise EMS offset while living buffer is active and flow nears stop.
+# Compressor stops at Ist-VL ≥ Soll-VL + 4 K; Tado alone cannot move that bar.
+
+alias: "Heat pump living-buffer offset raise"
+description: >-
+  Buffer active + heating + Ist-VL ≥ Soll-VL + 2 K for 45 s → raise offset so
+  Soll-VL ≈ Ist − 1 K, cap offset_with_demand + 5, stepped writes only upward.
+mode: restart
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.living_buffer_flow_near
+    to: "on"
+    for:
+      seconds: 45
+    id: flow_near
+
+conditions:
+  - condition: state
+    entity_id: input_boolean.heatpump_tado_ems_enable
+    state: "on"
+  - condition: state
+    entity_id: input_boolean.living_buffer_active
+    state: "on"
+  - condition: state
+    entity_id: binary_sensor.boiler_heatingactive
+    state: "on"
+  - condition: state
+    entity_id: binary_sensor.boiler_tapwateractive
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.heatpump_defrosting
+    state: "off"
+
+actions:
+  - variables:
+      basis: "{{ states('input_number.offset_with_demand') | float(0) }}"
+      cap: "{{ (states('input_number.offset_with_demand') | float(0) + 5) | round(0) }}"
+      soll: "{{ states('sensor.thermostat_hc1_targetflowtemp') | float(40) }}"
+      offset_now: "{{ states('number.thermostat_hc1_offsettemp') | float(0) }}"
+      ziel_soll: "{{ (states('sensor.boiler_curflowtemp') | float(40) - 1) | round(1) }}"
+  - variables:
+      roh: "{{ (offset_now | float) + (ziel_soll | float) - (soll | float) }}"
+      ziel: "{{ [[roh, cap] | min, offset_now] | max | round(0) }}"
+  - action: script.heatpump_offset_stepped_set
+    data:
+      ziel: "{{ ziel }}"

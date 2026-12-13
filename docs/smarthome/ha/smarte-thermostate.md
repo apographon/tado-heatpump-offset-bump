@@ -42,7 +42,7 @@ Geschrieben wird **nur** die Temperaturanhebung der Heizkurve (`hc1_offsettemp` 
 | Beispiel-Entität | Rolle | Beispielwert im Versuch | Grenze |
 |------------------|--------|-------------------------:|--------|
 | `input_number.offset_without_demand` | Offset ohne Wärmebedarf | −5 K | Unter −5 K verwirft EMS den Schreibwert still |
-| `input_number.offset_with_demand` | Basis, solange Bedarf da ist, aber kein Raum über der Komfortschwelle liegt | −3 K | Cap ist Basis + 3 K, hier 0 K |
+| `input_number.offset_with_demand` | Basis, solange Bedarf da ist, aber kein Raum über der Komfortschwelle liegt | 0 K (seit 13.12.; zuvor −3) | Cap ist Basis + 3 K, hier +3 K |
 | `input_number.offset_with_high_setpoint` | Basis, sobald ein anfordernder Raum einen höheren Soll hat | −1 K | Cap dann +2 K |
 | `input_number.offset_default` | Ziel, wenn der Schalter aus geht | 0 K | |
 | `input_boolean.ems_enable` | An = diese Automatisierung darf schreiben | an | Aus setzt den Offset auf `offset_default` |
@@ -92,10 +92,10 @@ Ein Heizkreis hat einen Vorlauf. Der höchste anfordernde Raum bestimmt ihn. Die
 | Lage | Basis | höchstes Offset |
 |------|------:|----------------:|
 | kein Ventil über der Schwelle | −5 K | −5 K |
-| Bedarf, alle anfordernden Solls ≤ 21 °C | −3 K | 0 K |
+| Bedarf, alle anfordernden Solls ≤ 21 °C | 0 K | +3 K |
 | Bedarf, mindestens ein Soll > 21 °C | −1 K | +2 K |
 
-Das sind die Werte **dieser** Versuchsanlage ab dem 7. Dezember 2026. Vorher gab es nur eine Basis. Wer die Stufe nachbaut, setzt die beiden Basen nach der eigenen Kurve, nicht nach dieser Tabelle.
+Das sind die Werte **dieser** Versuchsanlage ab dem 13. Dezember 2026 (niedrige Basis zuvor −3 K). Vor dem 7. Dezember gab es nur eine Basis. Wer die Stufe nachbaut, setzt die beiden Basen nach der eigenen Kurve, nicht nach dieser Tabelle.
 
 ## Nachtakt gegen geschlossene Ventile
 
@@ -144,17 +144,11 @@ Die System-Arbeitszahl dieser Anlage (Stromzähler der Wärmepumpe geteilt durch
 
 Ältere Wochenwerte und die zugehörigen Grafiken stehen im [README](../../../README.md) und unter `assets/`.
 
-## Idle-Abnehmer per Tado-Timer (seit 08.12.2026)
+## Wohnzimmer-Puffer + Offset-Nachzug (seit 12./13.12.2026)
 
-Bei Frost liegt der Idle-Offset schon am EMS-Floor (−5 K). Der Verdichter kann trotzdem in geschlossene Ventile neu starten. Zusätzliche Automation: bleibt `heatingactive` **2 min** an und kein Tado-Bedarf (kein WW/Abtauen/Fenster/bestehendes Overlay, EMS-Schalter an, Raum-Ist &lt; 22 °C), dann `tado.set_climate_timer` **1 h** auf einem Wohnraum-Climate mit Soll **Ist+0,5 K** (mind. 20 °C).
+Idle-Abnehmer und Fremd-Boost sind zusammengeführt. Bei Heizen ohne ausreichenden Abnehmer (kein Tado-Bedarf **oder** nur Kleinräume **oder** Wohnzimmer-Ventil &lt; 20 %) öffnet der Puffer das Wohnzimmer per `tado.set_climate_timer` (**75 min**) auf **Zeitplan-Soll + Delta** (1,0 K, Eskalation 1,5 K), Comfort-**Cap 22 °C**. Währenddessen Offset-Floor = `offset_with_demand`.
 
-Das ist ein **TIMER**-Overlay: Tado kehrt danach selbst zum Zeitplan zurück. Sobald das Ventil ≥ 20 % öffnet, geht der Bedarf an und der Offset-Bump hebt die Kurve — gewollt. Verifiziert am 08.12. mit einem 3‑min-Timer-Test (`termination: TIMER`). Beispiel: [`tado-idle-sink-automation.yaml`](../../../examples/tado-idle-sink-automation.yaml).
-
-## Wohnraum +1 K bei Fremdbedarf (seit 09.12.2026)
-
-Kurze Läufe kommen oft von einem **kleinen** Raum allein. Companion: hält ein Nicht-Wohnraum-Ventil **> 0 %** für **2 min** (EMS-Schalter an, Fenster zu, Boost nicht schon aktiv), dann Snapshot von Soll/Overlay und `tado.set_climate_timer` **1 h** mit **Soll+1 K**. Ein bestehendes Overlay wird bewusst ersetzt.
-
-Nach Timer-Ende fällt Tado auf den Zeitplan. Restore nur bei Überschneidung: vorher Overlay an **und** Zeitplan-Soll ≠ Snapshot (\(O_0 \land |S_1-S_0|>0{,}05\)) → alten Soll als `MANUAL` bzw. `NEXT_TIME_BLOCK`. Die exakte Endzeit eines alten Timers (z. B. bis 23:00) liefert HA nicht. Beispiele: [`tado-foreign-demand-boost-automation.yaml`](../../../examples/tado-foreign-demand-boost-automation.yaml), [`…-restore.yaml`](../../../examples/tado-foreign-demand-boost-restore.yaml).
+Tado allein verschiebt die Bosch-Stoppleiste (Ist ≥ Soll + 4 K) nicht. Deshalb **Offset-Nachzug**: Puffer aktiv und Ist-VL ≥ Soll-VL + 2 K für **45 s** → Offset anheben, Soll ≈ Ist − 1 K, Cap Basis + 5. Restore wie zuvor bei Overlay-Ende. Beispiele: [`living-buffer-automation.yaml`](../../../examples/living-buffer-automation.yaml), [`living-buffer-offset-raise.yaml`](../../../examples/living-buffer-offset-raise.yaml), [`living-buffer-restore.yaml`](../../../examples/living-buffer-restore.yaml). Ältere Idle-/Fremd-YAML bleiben als Historie markiert.
 
 ## Was dieser Versuch nicht ist
 

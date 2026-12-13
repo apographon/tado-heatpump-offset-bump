@@ -3,14 +3,15 @@
 #
 # Live trial logic (Dec 2026):
 # - Idle −5 K only after 20 min without demand AND heating already off (not during defrost)
-# - Low demand basis −3 K; high basis −1 K when binary_sensor.tado_high_setpoint_demand is on
+# - Low demand basis 0 K; high basis −1 K when binary_sensor.tado_high_setpoint_demand is on
 # - Cap = basis + 3; optional raise toward Ist+2 within that cap
+# - Living buffer (separate automations) holds offset ≥ offset_with_demand while active
 
 alias: "Heat pump offset bump on Tado demand"
 description: >-
   Moves hc1_offsettemp in steps. Idle → offset_without_demand (−5 K EMS floor)
   only after 20 min without demand and heating already off.
-  Demand → low (−3 K) or high (−1 K) basis, optionally up to Ist+2 with cap basis+3.
+  Demand → low (0 K) or high (−1 K) basis, optionally up to Ist+2 with cap basis+3.
   High-setpoint off returns to low basis only when the compressor is already off.
 mode: queued
 max: 3
@@ -102,7 +103,7 @@ actions:
                 {% if is_state('binary_sensor.tado_high_setpoint_demand', 'on') %}
                   {{ states('input_number.offset_with_high_setpoint') | float(-1) }}
                 {% else %}
-                  {{ states('input_number.offset_with_demand') | float(-3) }}
+                  {{ states('input_number.offset_with_demand') | float(0) }}
                 {% endif %}
               offset_now: "{{ states('number.thermostat_hc1_offsettemp') | float(0) }}"
               ist: "{{ states('sensor.boiler_curflowtemp') | float(40) }}"

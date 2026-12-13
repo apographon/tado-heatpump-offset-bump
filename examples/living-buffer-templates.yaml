@@ -1,0 +1,46 @@
+# EXAMPLE ONLY — template binary sensors for the living-room buffer.
+# Create as Template Helpers (UI) or under `template:`.
+
+# binary_sensor.living_buffer_needed
+# on when heating is on AND (no Tado demand OR only small rooms OR living valve < 20%)
+# Adapt room lists to your home. "Small rooms" here: child + WC.
+#
+# state: >-
+#   {% set heizen = is_state('binary_sensor.boiler_heatingactive', 'on') %}
+#   {% set idle = is_state('binary_sensor.tado_heat_demand', 'off') %}
+#   {% set living = states('sensor.living_room_heating') | float(0) %}
+#   {% set child = states('sensor.child_room_heating') | float(0) %}
+#   {% set wc = states('sensor.toilet_heating') | float(0) %}
+#   {% set big = [
+#     states('sensor.living_room_heating') | float(0),
+#     states('sensor.bedroom_heating') | float(0),
+#     states('sensor.bathroom_heating') | float(0),
+#     states('sensor.office_heating') | float(0),
+#     states('sensor.kitchen_heating') | float(0),
+#   ] %}
+#   {% set klein = (child > 0 or wc > 0) and (big | select('ge', 20) | list | count == 0) %}
+#   {{ heizen and (idle or klein or living < 20) }}
+
+# binary_sensor.living_buffer_escalate
+# on when buffer active ≥ 15 min, delta still < 1.5, and (living valve < 30% OR flow near stop)
+#
+# state: >-
+#   {% set aktiv = is_state('input_boolean.living_buffer_active', 'on') %}
+#   {% set heizen = is_state('binary_sensor.boiler_heatingactive', 'on') %}
+#   {% set delta = states('input_number.living_buffer_delta') | float(1) %}
+#   {% set start = states('input_datetime.living_buffer_start') %}
+#   {% set age = (as_timestamp(now()) - as_timestamp(start)) / 60 if start not in ['unknown','unavailable',''] else 0 %}
+#   {% set living = states('sensor.living_room_heating') | float(0) %}
+#   {% set ist = states('sensor.boiler_curflowtemp') | float(0) %}
+#   {% set soll = states('sensor.thermostat_hc1_targetflowtemp') | float(0) %}
+#   {{ aktiv and heizen and delta < 1.5 and age >= 15 and (living < 30 or ist >= soll + 2) }}
+
+# binary_sensor.living_buffer_flow_near
+# on when buffer + heating and Ist-VL ≥ Soll-VL + 2 K (offset-raise companion)
+#
+# state: >-
+#   {% set ist = states('sensor.boiler_curflowtemp') | float(0) %}
+#   {% set soll = states('sensor.thermostat_hc1_targetflowtemp') | float(0) %}
+#   {{ is_state('input_boolean.living_buffer_active', 'on')
+#      and is_state('binary_sensor.boiler_heatingactive', 'on')
+#      and ist >= soll + 2 }}

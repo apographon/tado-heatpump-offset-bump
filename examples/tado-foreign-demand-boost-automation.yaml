@@ -1,4 +1,5 @@
-# EXAMPLE ONLY — adapt entity IDs to your Tado / EMS names.
+# EXAMPLE ONLY — superseded by living-buffer-*.yaml (kept for history).
+# Adapt entity IDs to your Tado / EMS names.
 # Do not paste into production without review.
 #
 # When any non-living room has valve opening > 0% for 2 min, raise the

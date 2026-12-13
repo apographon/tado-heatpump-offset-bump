@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 — living buffer Cap 22 + offset raise 45 s + demand basis 0 K
+
+- **Living-room buffer** replaces idle-sink + foreign-demand boost: open living via `tado.set_climate_timer` (75 min) at schedule snapshot **S0 + delta** (1.0 → 1.5), comfort **cap 22 °C** (no ratchet to `max_temp`). Triggers: heating + idle / only small rooms / living valve &lt; 20%.
+- **Offset raise** companion: while buffer active and Ist-VL ≥ Soll-VL + 2 K for **45 s**, raise `hc1_offsettemp` so Soll ≈ Ist − 1 K (cap `offset_with_demand` + 5).
+- Low demand basis **−3 → 0 K** (cap +3 K). Idle −5 K and high-setpoint −1 K unchanged.
+- Examples: `living-buffer-*.yaml`; older idle-sink / foreign-boost marked superseded. README + feldlog updated.
+
 ## 2026-12-09 — living-room +1 K on foreign demand
 
 - Optional companion: when any **non-living** room has valve opening **> 0%** for **2 min**, raise the living-room setpoint by **+1 K** for **1 h** via `tado.set_climate_timer` (even if an overlay already exists).
@@ -50,3 +57,5 @@
 | 7 Dec ~08:07 | High-setpoint basis **−1 K** when requesting Soll > 21 °C |
 | 8 Dec ~09:55 | Idle-sink `tado.set_climate_timer` 1 h on living room |
 | 9 Dec ~07:08 | Foreign-demand living +1 K / 1 h + overlap restore |
+| 12–13 Dec | Living buffer (S0+delta Cap 22 / 75 min) + offset raise 45 s |
+| 13 Dec ~afternoon | Demand basis **−3 → 0 K**; Cap22 + 45 s raise live |

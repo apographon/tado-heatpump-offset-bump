@@ -1,0 +1,138 @@
+# EXAMPLE ONLY — living-room buffer for longer compressor runs.
+# Opens living climate via tado.set_climate_timer from schedule snapshot + delta.
+# Comfort cap 22 °C (no ratchet toward max_temp).
+# Pair with living-buffer-templates.yaml, living-buffer-helpers.yaml, restore, offset-raise.
+
+alias: "Heat pump living-room buffer"
+description: >-
+  Idle / small-room / living valve closed while heating → open living sink.
+  Setpoint = snapshot schedule + delta (1.0 then 1.5), capped at 22 °C. Timer 75 min.
+  Offset floor = offset_with_demand while buffer active.
+mode: restart
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.living_buffer_needed
+    to: "on"
+    for:
+      minutes: 2
+    id: buffer_on
+  - trigger: state
+    entity_id: binary_sensor.living_buffer_escalate
+    to: "on"
+    for:
+      minutes: 1
+    id: escalate
+
+conditions:
+  - condition: state
+    entity_id: input_boolean.heatpump_tado_ems_enable
+    state: "on"
+  - condition: state
+    entity_id: binary_sensor.living_room_open_window
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.boiler_tapwateractive
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.heatpump_defrosting
+    state: "off"
+  - condition: state
+    entity_id: binary_sensor.boiler_heatingactive
+    state: "on"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: escalate
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.living_buffer_delta
+            data:
+              value: 1.5
+          - variables:
+              s0: "{{ states('input_number.living_boost_setpoint_before') | float(20) }}"
+              s_max: "{{ state_attr('climate.living_room', 'max_temp') | float(25) }}"
+              comfort_cap: "22"
+              ziel: "{{ [s0 + 1.5, comfort_cap | float, s_max] | min | round(1) }}"
+              offset_floor: "{{ states('input_number.offset_with_demand') | float(0) | round(0) }}"
+          - action: tado.set_climate_timer
+            target:
+              entity_id: climate.living_room
+            data:
+              temperature: "{{ ziel }}"
+              time_period: "01:15:00"
+          - action: script.heatpump_offset_stepped_set
+            data:
+              ziel: "{{ offset_floor }}"
+    default:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.living_buffer_active
+                state: "off"
+            sequence:
+              - variables:
+                  s0: "{{ state_attr('climate.living_room', 'temperature') | float(20) }}"
+                  t0: "{{ state_attr('binary_sensor.living_room_overlay', 'termination') | default('', true) }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.living_boost_setpoint_before
+                data:
+                  value: "{{ s0 }}"
+              - choose:
+                  - conditions:
+                      - condition: state
+                        entity_id: binary_sensor.living_room_overlay
+                        state: "on"
+                    sequence:
+                      - action: input_boolean.turn_on
+                        target:
+                          entity_id: input_boolean.living_boost_had_overlay
+                      - action: input_text.set_value
+                        target:
+                          entity_id: input_text.living_boost_termination
+                        data:
+                          value: "{{ t0 }}"
+                default:
+                  - action: input_boolean.turn_off
+                    target:
+                      entity_id: input_boolean.living_boost_had_overlay
+                  - action: input_text.set_value
+                    target:
+                      entity_id: input_text.living_boost_termination
+                    data:
+                      value: ""
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.living_buffer_start
+                data:
+                  datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.living_buffer_delta
+                data:
+                  value: 1
+        default: []
+      - variables:
+          s0: "{{ states('input_number.living_boost_setpoint_before') | float(20) }}"
+          s_max: "{{ state_attr('climate.living_room', 'max_temp') | float(25) }}"
+          comfort_cap: "22"
+          delta: "{{ states('input_number.living_buffer_delta') | float(1) }}"
+          ziel: "{{ [s0 + delta, comfort_cap | float, s_max] | min | round(1) }}"
+          offset_floor: "{{ states('input_number.offset_with_demand') | float(0) | round(0) }}"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.living_buffer_active
+      - action: tado.set_climate_timer
+        target:
+          entity_id: climate.living_room
+        data:
+          temperature: "{{ ziel }}"
+          time_period: "01:15:00"
+      - action: script.heatpump_offset_stepped_set
+        data:
+          ziel: "{{ offset_floor }}"

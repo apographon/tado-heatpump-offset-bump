@@ -4,7 +4,7 @@
 
 **Bridge real radiator demand (Tado valves) into a weather-compensated heat pump that has no room unit**, by shifting only the heating-curve offset (`hc1_offsettemp`) via Home Assistant + EMS-ESP.
 
-This is **not** a Home Assistant custom integration package. It is a documented control pattern: helpers, an offset-bump automation (with an optional high-setpoint tier), a stepped write script, optional idle-sink and foreign-demand living-room timers, and measured results.
+This is **not** a Home Assistant custom integration package. It is a documented control pattern: helpers, an offset-bump automation (with an optional high-setpoint tier), a stepped write script, living-room buffer + offset-raise companions, and measured results.
 
 | | |
 |---|---|
@@ -31,29 +31,30 @@ Use **`hc1_offsettemp`** as the only EMS write lever, with three bases in the li
 | Situation | Basis | Cap (basis + 3) |
 |-----------|------:|----------------:|
 | No Tado demand | **−5 K** (EMS floor) | −5 K |
-| Demand, all requesting setpoints ≤ 21 °C | **−3 K** | **0 K** |
+| Demand, all requesting setpoints ≤ 21 °C | **0 K** (since 13 Dec 2026) | **+3 K** |
 | Demand and at least one requesting setpoint **> 21 °C** | **−1 K** | **+2 K** |
 
 On top of the chosen basis, the bump may raise offset so target flow sits ~**2 K** above actual flow, but not above the cap. Writes are **stepped ±5 K** because EMS silently drops large jumps and illegal values.
 
-Optional companions via `tado.set_climate_timer`: (1) idle sink when the compressor runs with valves closed; (2) living-room **+1 K** for 1 h when another room has any valve opening.
+**Living-room buffer** (replaces idle-sink + foreign-demand boost): while heating with idle / small-room / living valve &lt; 20%, open living via `tado.set_climate_timer` at **schedule snapshot + delta** (1.0 → 1.5 K), comfort **cap 22 °C**, timer **75 min**. While buffer active, hold EMS offset ≥ `offset_with_demand`. Companion **offset raise**: if Ist-VL ≥ Soll-VL + 2 K for **45 s**, raise offset so Soll ≈ Ist − 1 K (cap basis + 5).
 
 ```mermaid
 flowchart LR
   Tado["Tado valve %"] --> Need{"any valve ≥ 20%?"}
   Need -->|no 20 min and heating off| Idle["offset = −5 K"]
   Need -->|yes 2 min| Tier{"requesting setpoint > 21 °C?"}
-  Tier -->|no| Low["basis −3 K\nup to Ist+2 / cap 0"]
+  Tier -->|no| Low["basis 0 K\nup to Ist+2 / cap +3"]
   Tier -->|yes| High["basis −1 K\nup to Ist+2 / cap +2"]
   Idle --> EMS["hc1_offsettemp via EMS-ESP"]
   Low --> EMS
   High --> EMS
   EMS --> Curve["weather curve → target flow"]
   Curve --> HP["compressor hysteresis ±4 / −2"]
-  HP -->|heating 2 min, no demand| Sink["tado.set_climate_timer\n1 h Ist+0.5 on one room"]
-  Sink -->|valve opens| Need
-  Tado -->|other room > 0% 2 min| Boost["living Soll+1 K 1 h"]
-  Boost -->|timer end + overlap| Restore["prior Soll MANUAL / NEXT_TIME_BLOCK"]
+  HP -->|idle / small / living closed| Buf["living buffer\nS0+delta Cap 22 / 75 min"]
+  Buf -->|valve opens| Need
+  Buf -->|Ist ≥ Soll+2 45s| Raise["offset raise\nSoll ≈ Ist−1 / cap basis+5"]
+  Raise --> EMS
+  Buf -->|timer end + overlap| Restore["prior Soll MANUAL / NEXT_TIME_BLOCK"]
 ```
 
 ## What you need
@@ -70,13 +71,13 @@ flowchart LR
 | Helper | Role | Live trial values |
 |--------|------|------------------:|
 | `input_number.…_ohne_bedarf` / `offset_without_demand` | Idle offset | **−5 K** (EMS floor) |
-| `input_number.…_mit_bedarf` / `offset_with_demand` | Low demand basis | **−3 K** (since 5 Dec 2026) |
+| `input_number.…_mit_bedarf` / `offset_with_demand` | Low demand basis | **0 K** (since 13 Dec 2026; was −3) |
 | `input_number.…_mit_bedarf_hoch` / `offset_with_high_setpoint` | High demand basis | **−1 K** (since 7 Dec 2026) |
 | `input_number.…_offset_default` | Restore when kill switch off | **0 K** |
 | `input_boolean.…_kill_switch` / EMS enable | Enable dynamic control | on = dynamic |
 | Template `binary_sensor.tado_warmebedarf` | Demand flag | any `*_heating` **≥ 20** |
 | Template `binary_sensor.tado_bedarf_uber_21` | High-setpoint demand | valve ≥ 20% **and** climate setpoint **> 21 °C** |
-| Template `binary_sensor.tado_foreign_demand` | Foreign demand | any **non-living** `*_heating` **> 0** |
+| Templates `living_buffer_*` | Buffer need / escalate / flow-near | see [`examples/living-buffer-templates.yaml`](examples/living-buffer-templates.yaml) |
 
 The 21 °C threshold is the **thermostat setpoint**, not measured room temperature.
 
@@ -114,25 +115,18 @@ Bump formula (concept):
 
 Turning the kill switch **off** stops the bump automation path and restores the default offset. Useful when EMS-ESP or Tado misbehaves.
 
-### Optional: idle sink (Tado timer)
+### Living-room buffer + offset raise
 
-Under frost, the idle offset is already at the EMS floor (−5 K). The compressor can still restart into closed valves. Companion automation (live since **8 Dec 2026**):
+Short cycles often come from idle starts, a **small** room alone, or living valve still closed while others heat. Unified companion (live since **12–13 Dec 2026**; replaces idle-sink + foreign-demand boost):
 
-| Trigger | Guards | Action |
-|---------|--------|--------|
-| `heatingactive` on **2 min** | no Tado demand, no DHW/defrost/window/existing overlay, EMS enable on, room Ist **&lt; 22 °C** | `tado.set_climate_timer` **1 h** on one living-room climate, setpoint **Ist+0.5 K** (min 20 °C) |
+| Piece | Trigger | Action |
+|-------|---------|--------|
+| Buffer | heating + (no demand **or** only small rooms **or** living valve &lt; 20%) for **2 min** | Snapshot schedule Soll → timer **75 min** at **S0 + delta** (1.0 then escalate 1.5), comfort **cap 22 °C**; hold offset ≥ `offset_with_demand` |
+| Escalate | buffer ≥ 15 min and (living &lt; 30% **or** flow near stop) | delta **1.5 K**, re-apply timer |
+| Offset raise | buffer + Ist-VL ≥ Soll-VL + **2 K** for **45 s** | raise offset so Soll ≈ Ist − 1 K, cap **basis + 5**, only upward |
+| Restore | overlay off | clear buffer flag; if prior overlay + schedule ≠ snapshot → `MANUAL` / `NEXT_TIME_BLOCK` |
 
-Uses a **TIMER** overlay so Tado returns to the smart schedule itself. When the valve opens (≥ 20 %), demand goes on and the offset bump raises the curve — intended. See [`examples/tado-idle-sink-automation.yaml`](examples/tado-idle-sink-automation.yaml).
-
-### Optional: living +1 K on foreign demand
-
-Short cycles often come from a **small** room alone (WC, child’s room). Companion (live since **9 Dec 2026**):
-
-| Trigger | Guards | Action |
-|---------|--------|--------|
-| Foreign demand **> 0%** for **2 min** | EMS enable on, living window closed, boost not already active | Snapshot living Soll/overlay → `tado.set_climate_timer` **1 h** at **Soll+1 K** (cap `max_temp`) |
-
-Existing living overlay is **replaced** on purpose. After the timer, Tado falls back to schedule. Restore companion: if there **was** a prior overlay and schedule Soll ≠ snapshot (\(O_0 \land |S_1-S_0|>0.05\)), re-apply snapshot Soll as `MANUAL` or `NEXT_TIME_BLOCK`. Exact end times (e.g. “until 23:00”) are **not** in HA — only termination type. See [`examples/tado-foreign-demand-boost-automation.yaml`](examples/tado-foreign-demand-boost-automation.yaml) and [`…-restore.yaml`](examples/tado-foreign-demand-boost-restore.yaml).
+Tado alone cannot move the Bosch stop bar (Ist ≥ Soll + 4 K). Offset raise is the lever for that. Older idle-sink / foreign-boost YAML remains under [`examples/`](examples/) marked superseded. See [`living-buffer-automation.yaml`](examples/living-buffer-automation.yaml), [`living-buffer-offset-raise.yaml`](examples/living-buffer-offset-raise.yaml), [`living-buffer-restore.yaml`](examples/living-buffer-restore.yaml).
 
 ## What we deliberately did **not** do
 

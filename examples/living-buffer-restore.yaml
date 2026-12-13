@@ -1,0 +1,60 @@
+# EXAMPLE ONLY — restore living setpoint after buffer overlay ends (schedule overlap).
+# Same math as the foreign-boost restore; flag is living_buffer_active.
+
+alias: "Heat pump living-buffer restore"
+description: >-
+  After buffer overlay ends: if prior overlay existed and schedule Soll ≠ snapshot,
+  restore snapshot as MANUAL or NEXT_TIME_BLOCK. Always clear living_buffer_active.
+mode: single
+
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.living_room_overlay
+    to: "off"
+    for:
+      seconds: 30
+    id: overlay_off
+
+conditions:
+  - condition: state
+    entity_id: input_boolean.living_buffer_active
+    state: "on"
+
+actions:
+  - delay:
+      minutes: 2
+  - variables:
+      s0: "{{ states('input_number.living_boost_setpoint_before') | float(20) }}"
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.living_buffer_active
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: input_boolean.living_boost_had_overlay
+            state: "on"
+          - condition: state
+            entity_id: binary_sensor.living_boost_setpoint_mismatch
+            state: "on"
+        sequence:
+          - choose:
+              - conditions:
+                  - condition: state
+                    entity_id: input_text.living_boost_termination
+                    state: "MANUAL"
+                sequence:
+                  - action: tado.set_climate_timer
+                    target:
+                      entity_id: climate.living_room
+                    data:
+                      temperature: "{{ s0 }}"
+                      requested_overlay: "MANUAL"
+            default:
+              - action: tado.set_climate_timer
+                target:
+                  entity_id: climate.living_room
+                data:
+                  temperature: "{{ s0 }}"
+                  requested_overlay: "NEXT_TIME_BLOCK"
+    default:
+      - stop: "No restore — keep schedule"
