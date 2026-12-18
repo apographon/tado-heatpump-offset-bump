@@ -128,3 +128,11 @@ Erste Fassung nutzte `max(Soll,Ist)+delta` und ratchete bis `max_temp` (25 °C
 Begleit-Automation: Puffer aktiv und Ist-VL ≥ Soll-VL + 2 K für **45 s** → Offset anheben, Soll ≈ Ist − 1 K, Cap Basis + 5. Debounce vorher 2 min war zu lang für ~20‑Minuten-Läufe.
 
 Nachmittag: niedrige Bedarf-Basis **−3 → 0 K** (Cap +3 K). Idle −5 K und hohe Basis −1 K unverändert. Cap22 + 45 s live. Kurzläufe am Vormittag noch oft ~20 min — Nachzug greift nur, wenn VL-nahe lange genug hält.
+
+## 2026-12-17 — acht Starts, Heiß-Idle und Doppelstarts
+
+Außen nachts ~0 bis −1,4 °C. Acht Protokoll-Läufe (Median ~36 min). Muster: Idle-Start 02:32 bei noch ~47 °C Vorlauf (Offset nach vorherigem Nachzug noch hoch); Kurzläufe 04:26/05:01 und 16:28/17:34 mit hohem Start-VL. Puffer oft aktiv, Offset-Bump und Nachzug wechselten 0↔2↔5.
+
+## 2026-12-18 ~11:35 — Anti-Kurzzyklus live
+
+Offset-Reset bei Heizungsende (Basis/Idle + Stamp `heizung_letzter_stopp`). Bump während Heizen nur anheben; Ist+2 bei Heizen aus erst nach Min-Pause (**45 min**). Nachzug-Debounce **20 s**. Puffer-Debounce **1 min**, Eskalation ab **5 min**. `hppumpmode` bleibt auto.

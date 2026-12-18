@@ -22,7 +22,7 @@
 #   {{ heizen and (idle or klein or living < 20) }}
 
 # binary_sensor.living_buffer_escalate
-# on when buffer active ≥ 15 min, delta still < 1.5, and (living valve < 30% OR flow near stop)
+# on when buffer active ≥ 5 min, delta still < 1.5, and (living valve < 30% OR flow near stop)
 #
 # state: >-
 #   {% set aktiv = is_state('input_boolean.living_buffer_active', 'on') %}
@@ -33,7 +33,7 @@
 #   {% set living = states('sensor.living_room_heating') | float(0) %}
 #   {% set ist = states('sensor.boiler_curflowtemp') | float(0) %}
 #   {% set soll = states('sensor.thermostat_hc1_targetflowtemp') | float(0) %}
-#   {{ aktiv and heizen and delta < 1.5 and age >= 15 and (living < 30 or ist >= soll + 2) }}
+#   {{ aktiv and heizen and delta < 1.5 and age >= 5 and (living < 30 or ist >= soll + 2) }}
 
 # binary_sensor.living_buffer_flow_near
 # on when buffer + heating and Ist-VL ≥ Soll-VL + 2 K (offset-raise companion)

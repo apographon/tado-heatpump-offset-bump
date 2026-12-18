@@ -1,0 +1,48 @@
+# EXAMPLE ONLY — drop EMS offset immediately when heating stops.
+# Prevents hot-water immediate restarts (Soll−2 while offset still raised).
+# Pair with input_datetime.…_last_stop and input_number.…_min_pause_minutes.
+
+alias: "Heat pump offset reset on heating off"
+description: >-
+  On heatingactive → off: stamp last-stop datetime and step offset down to
+  demand basis (or idle −5). Never leave raise values (+1…+5) after stop.
+mode: queued
+max: 3
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.boiler_heatingactive
+    to: "off"
+    id: heating_off
+
+conditions:
+  - condition: state
+    entity_id: input_boolean.heatpump_tado_ems_enable
+    state: "on"
+  - condition: state
+    entity_id: binary_sensor.heatpump_defrosting
+    state: "off"
+
+actions:
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.heatpump_last_stop
+    data:
+      datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+  - variables:
+      basis: >-
+        {% if is_state('binary_sensor.tado_high_setpoint_demand', 'on') %}
+          {{ states('input_number.offset_with_high_setpoint') | float(-1) }}
+        {% else %}
+          {{ states('input_number.offset_with_demand') | float(0) }}
+        {% endif %}
+      idle: "{{ states('input_number.offset_without_demand') | float(-5) }}"
+      demand: >-
+        {{ is_state('binary_sensor.tado_heat_demand', 'on')
+           or is_state('input_boolean.living_buffer_active', 'on') }}
+  - variables:
+      ziel: "{{ (basis | float) if (demand | bool) else (idle | float) }}"
+  - action: script.heatpump_offset_stepped_set
+    data:
+      ziel: "{{ ziel | round(0) }}"

@@ -146,9 +146,9 @@ Die System-Arbeitszahl dieser Anlage (Stromzähler der Wärmepumpe geteilt durch
 
 ## Wohnzimmer-Puffer + Offset-Nachzug (seit 12./13.12.2026)
 
-Idle-Abnehmer und Fremd-Boost sind zusammengeführt. Bei Heizen ohne ausreichenden Abnehmer (kein Tado-Bedarf **oder** nur Kleinräume **oder** Wohnzimmer-Ventil &lt; 20 %) öffnet der Puffer das Wohnzimmer per `tado.set_climate_timer` (**75 min**) auf **Zeitplan-Soll + Delta** (1,0 K, Eskalation 1,5 K), Comfort-**Cap 22 °C**. Währenddessen Offset-Floor = `offset_with_demand`.
+Idle-Abnehmer und Fremd-Boost sind zusammengeführt. Bei Heizen ohne ausreichenden Abnehmer (kein Tado-Bedarf **oder** nur Kleinräume **oder** Wohnzimmer-Ventil &lt; 20 %) öffnet der Puffer das Wohnzimmer per `tado.set_climate_timer` (**75 min**) auf **Zeitplan-Soll + Delta** (1,0 K, Eskalation 1,5 K ab **5 min**), Comfort-**Cap 22 °C**, Debounce **1 min**. Währenddessen Offset-Floor = `offset_with_demand`.
 
-Tado allein verschiebt die Bosch-Stoppleiste (Ist ≥ Soll + 4 K) nicht. Deshalb **Offset-Nachzug**: Puffer aktiv und Ist-VL ≥ Soll-VL + 2 K für **45 s** → Offset anheben, Soll ≈ Ist − 1 K, Cap Basis + 5. Restore wie zuvor bei Overlay-Ende. Beispiele: [`living-buffer-automation.yaml`](../../../examples/living-buffer-automation.yaml), [`living-buffer-offset-raise.yaml`](../../../examples/living-buffer-offset-raise.yaml), [`living-buffer-restore.yaml`](../../../examples/living-buffer-restore.yaml). Ältere Idle-/Fremd-YAML bleiben als Historie markiert.
+Tado allein verschiebt die Bosch-Stoppleiste (Ist ≥ Soll + 4 K) nicht. Deshalb **Offset-Nachzug**: Puffer aktiv und Ist-VL ≥ Soll-VL + 2 K für **20 s** → Offset anheben, Soll ≈ Ist − 1 K, Cap Basis + 5. **Offset-Reset** bei Heizungsende senkt sofort auf Basis/Idle und setzt die Min-Pause (**45 min**); während Heizen senkt der Bump den Offset nicht mehr. Restore wie zuvor bei Overlay-Ende. Beispiele: [`living-buffer-automation.yaml`](../../../examples/living-buffer-automation.yaml), [`living-buffer-offset-raise.yaml`](../../../examples/living-buffer-offset-raise.yaml), [`offset-reset-on-heating-off.yaml`](../../../examples/offset-reset-on-heating-off.yaml). Ältere Idle-/Fremd-YAML bleiben als Historie markiert.
 
 ## Was dieser Versuch nicht ist
 

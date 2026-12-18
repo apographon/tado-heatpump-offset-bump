@@ -3,7 +3,7 @@
 
 alias: "Heat pump living-buffer offset raise"
 description: >-
-  Buffer active + heating + Ist-VL ≥ Soll-VL + 2 K for 45 s → raise offset so
+  Buffer active + heating + Ist-VL ≥ Soll-VL + 2 K for 20 s → raise offset so
   Soll-VL ≈ Ist − 1 K, cap offset_with_demand + 5, stepped writes only upward.
 mode: restart
 max_exceeded: silent
@@ -13,7 +13,7 @@ triggers:
     entity_id: binary_sensor.living_buffer_flow_near
     to: "on"
     for:
-      seconds: 45
+      seconds: 20
     id: flow_near
 
 conditions:

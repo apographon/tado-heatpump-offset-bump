@@ -121,9 +121,10 @@ Short cycles often come from idle starts, a **small** room alone, or living valv
 
 | Piece | Trigger | Action |
 |-------|---------|--------|
-| Buffer | heating + (no demand **or** only small rooms **or** living valve &lt; 20%) for **2 min** | Snapshot schedule Soll → timer **75 min** at **S0 + delta** (1.0 then escalate 1.5), comfort **cap 22 °C**; hold offset ≥ `offset_with_demand` |
-| Escalate | buffer ≥ 15 min and (living &lt; 30% **or** flow near stop) | delta **1.5 K**, re-apply timer |
-| Offset raise | buffer + Ist-VL ≥ Soll-VL + **2 K** for **45 s** | raise offset so Soll ≈ Ist − 1 K, cap **basis + 5**, only upward |
+| Buffer | heating + (no demand **or** only small rooms **or** living valve &lt; 20%) for **1 min** | Snapshot schedule Soll → timer **75 min** at **S0 + delta** (1.0 then escalate 1.5), comfort **cap 22 °C**; hold offset ≥ `offset_with_demand` |
+| Escalate | buffer ≥ **5 min** and (living &lt; 30% **or** flow near stop) | delta **1.5 K**, re-apply timer |
+| Offset raise | buffer + Ist-VL ≥ Soll-VL + **2 K** for **20 s** | raise offset so Soll ≈ Ist − 1 K, cap **basis + 5**, only upward |
+| Offset reset | heating → off | stamp last-stop; step offset to basis or idle (−5); bump never lowers while heating; Ist+2 while off only after **45 min** pause |
 | Restore | overlay off | clear buffer flag; if prior overlay + schedule ≠ snapshot → `MANUAL` / `NEXT_TIME_BLOCK` |
 
 Tado alone cannot move the Bosch stop bar (Ist ≥ Soll + 4 K). Offset raise is the lever for that. Older idle-sink / foreign-boost YAML remains under [`examples/`](examples/) marked superseded. See [`living-buffer-automation.yaml`](examples/living-buffer-automation.yaml), [`living-buffer-offset-raise.yaml`](examples/living-buffer-offset-raise.yaml), [`living-buffer-restore.yaml`](examples/living-buffer-restore.yaml).

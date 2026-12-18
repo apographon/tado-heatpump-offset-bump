@@ -8,7 +8,23 @@ input_boolean:
     icon: mdi:heat-pump
     initial: true
 
+input_datetime:
+  heatpump_last_stop:
+    name: "Heat pump last stop"
+    has_date: true
+    has_time: true
+    icon: mdi:timer-stop
+
 input_number:
+  heatpump_min_pause_minutes:
+    name: "Heat pump min pause minutes"
+    min: 15
+    max: 120
+    step: 5
+    unit_of_measurement: "min"
+    icon: mdi:timer-sand
+    initial: 45
+
   offset_without_demand:
     name: "Offset without Tado demand"
     min: -5

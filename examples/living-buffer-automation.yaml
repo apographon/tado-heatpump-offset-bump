@@ -16,7 +16,7 @@ triggers:
     entity_id: binary_sensor.living_buffer_needed
     to: "on"
     for:
-      minutes: 2
+      minutes: 1
     id: buffer_on
   - trigger: state
     entity_id: binary_sensor.living_buffer_escalate

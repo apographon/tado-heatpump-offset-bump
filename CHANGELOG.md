@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-18 — anti short-cycle: offset reset, no lower while heating, tighter buffer
+
+Field analysis of **17 Dec 2026** (8 starts, median ~36 min): hot idle restart at 02:32 (VL only 49→46 °C before restart while offset still ~+5), bump/raise fighting (0↔2↔5), afternoon double-starts with high start VL.
+
+Live changes (HA):
+
+1. **Offset reset on heating off** — new automation stamps `heizung_letzter_stopp` and steps offset down to demand basis (0 / −1) or idle (−5). Never leave raise values (+1…+5) after stop (fixes Soll−2 restart into still-hot water).
+2. **Offset bump while heating: only raise** — `ziel = max(bump, offset_now)`; when heating is off, Ist+2 raise only after `heizung_min_pause_minuten` (default **45**), otherwise basis only. New trigger: heating on for 30 s with demand.
+3. **Offset raise debounce 45 s → 20 s** while living buffer + VL near stop.
+4. **Living buffer harder** — need debounce 2→**1 min**; escalate age 15→**5 min**.
+
+Not changed: `hppumpmode` stays **auto** (continuous pump still deferred).
+
+Examples: reset automation, pause helpers, bump/raise/buffer YAML updated. README + feldlog notes.
+
 ## 2026-12-13 — living buffer Cap 22 + offset raise 45 s + demand basis 0 K
 
 - **Living-room buffer** replaces idle-sink + foreign-demand boost: open living via `tado.set_climate_timer` (75 min) at schedule snapshot **S0 + delta** (1.0 → 1.5), comfort **cap 22 °C** (no ratchet to `max_temp`). Triggers: heating + idle / only small rooms / living valve &lt; 20%.
@@ -59,3 +74,4 @@
 | 9 Dec ~07:08 | Foreign-demand living +1 K / 1 h + overlap restore |
 | 12–13 Dec | Living buffer (S0+delta Cap 22 / 75 min) + offset raise 45 s |
 | 13 Dec ~afternoon | Demand basis **−3 → 0 K**; Cap22 + 45 s raise live |
+| 18 Dec ~11:35 | Offset reset on stop; bump never lowers while heating; pause 45 min; raise 20 s; buffer 1/5 min |
